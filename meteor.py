@@ -1,7 +1,8 @@
 import sys
 import tkinter
 import tkinter.messagebox
-from tkintermapview import TkinterMapView
+from tkintermapview import TkinterMapView, decimal_to_osm, osm_to_decimal
+import numpy as np
 
 
 class App(tkinter.Tk):
@@ -38,8 +39,9 @@ class App(tkinter.Tk):
         self.search_bar_clear = tkinter.Button(master=self, width=8, text="Clear", command=self.clear)
         self.search_bar_clear.grid(row=0, column=2, pady=10, padx=10)
 
-        self.map_widget = TkinterMapView(width=self.WIDTH, height=600, corner_radius=0)
+        self.map_widget = TkinterMapView(width=self.WIDTH, height=500, corner_radius=0)
         self.map_widget.grid(row=1, column=0, columnspan=3, sticky="nsew")
+        self.map_widget.add_right_click_menu_command(label="Drop the meteorite", command=self.add_circle, pass_coords=True)
 
         self.marker_list_box = tkinter.Listbox(self, height=8)
         self.marker_list_box.grid(row=2, column=0, columnspan=1, sticky="ew", padx=10, pady=10)
@@ -120,6 +122,18 @@ class App(tkinter.Tk):
     def start(self):
         self.mainloop()
 
+    def add_circle(self, coords):
+        theta = np.linspace(0, 2*np.pi, 100)
+        r = np.sqrt(0.00000006)
+
+        x = r*np.cos(theta)
+        y = r*np.sin(theta)
+
+        new_coords = decimal_to_osm(*coords, 1)
+
+        circle = [osm_to_decimal(x[i] + new_coords[0], y[i] + new_coords[1], 1) for i in range(100)]
+
+        self.map_widget.set_polygon(circle)
 
 if __name__ == "__main__":
     app = App()
