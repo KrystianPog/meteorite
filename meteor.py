@@ -7,7 +7,7 @@ customtkinter.set_default_color_theme("blue")
 
 class App(customtkinter.CTk):
 
-    APP_NAME = "TkinterMapView with CustomTkinter"
+    APP_NAME = "Meteor"
     WIDTH = 800
     HEIGHT = 500
 
@@ -23,8 +23,6 @@ class App(customtkinter.CTk):
         self.bind("<Command-w>", self.on_closing)
         self.createcommand('tk::mac::Quit', self.on_closing)
 
-        self.marker_list = []
-
         # ============ create two CTkFrames ============
 
         self.grid_columnconfigure(0, weight=0)
@@ -39,29 +37,43 @@ class App(customtkinter.CTk):
 
         # ============ frame_left ============
 
-        self.frame_left.grid_rowconfigure(2, weight=1)
+        self.frame_left.grid_rowconfigure(4, weight=1)
 
-        self.button_1 = customtkinter.CTkButton(master=self.frame_left,
-                                                text="Set Marker",
-                                                command=self.set_marker_event)
-        self.button_1.grid(pady=(20, 0), padx=(20, 20), row=0, column=0)
+        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Średnica obiektu:", anchor="w")
+        self.appearance_mode_label.grid(row=0, column=0, padx=(20, 0), pady=(62,5))
+        self.entry = customtkinter.CTkEntry(master=self.frame_left,
+                                            placeholder_text="m")
+        self.entry.grid(row=0, column=1, sticky="w", padx=(20, 20), pady=(62,5))
 
-        self.button_2 = customtkinter.CTkButton(master=self.frame_left,
-                                                text="Clear Markers",
-                                                command=self.clear_marker_event)
-        self.button_2.grid(pady=(20, 0), padx=(20, 20), row=1, column=0)
+        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Gęstość obiektu:", anchor="w")
+        self.appearance_mode_label.grid(row=1, column=0, padx=(20, 0), pady=5)
+        self.entry = customtkinter.CTkEntry(master=self.frame_left,
+                                            placeholder_text="kg/m^3")
+        self.entry.grid(row=1, column=1, sticky="w", padx=(20, 20), pady=5)
 
-        self.map_label = customtkinter.CTkLabel(self.frame_left, text="Tile Server:", anchor="w")
-        self.map_label.grid(row=3, column=0, padx=(20, 20), pady=(20, 0))
-        self.map_option_menu = customtkinter.CTkOptionMenu(self.frame_left, values=["OpenStreetMap", "Google normal", "Google satellite"],
+        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Prędkość uderzenia:", anchor="w")
+        self.appearance_mode_label.grid(row=2, column=0, padx=(20, 0), pady=5)
+        self.entry = customtkinter.CTkEntry(master=self.frame_left,
+                                            placeholder_text="km/s")
+        self.entry.grid(row=2, column=1, sticky="w", padx=(20, 20), pady=5)
+
+        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Kąt uderzenia:", anchor="w")
+        self.appearance_mode_label.grid(row=3, column=0, padx=(20, 0), pady=5)
+        self.entry = customtkinter.CTkEntry(master=self.frame_left,
+                                            placeholder_text="(w stopniach)")
+        self.entry.grid(row=3, column=1, sticky="w", padx=(20, 20), pady=5)
+
+        self.map_label = customtkinter.CTkLabel(self.frame_left, text="Wygląd:", anchor="w")
+        self.map_label.grid(row=5, column=0, padx=(20, 0), pady=12)
+        self.map_option_menu = customtkinter.CTkOptionMenu(self.frame_left, values=["OpenStreetMap", "Google normalny", "Google satelitarny"],
                                                                        command=self.change_map)
-        self.map_option_menu.grid(row=4, column=0, padx=(20, 20), pady=(10, 0))
+        self.map_option_menu.grid(row=5, column=1, padx=(20, 20), pady=12)
 
-        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Appearance Mode:", anchor="w")
-        self.appearance_mode_label.grid(row=5, column=0, padx=(20, 20), pady=(20, 0))
-        self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(self.frame_left, values=["Light", "Dark", "System"],
+        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Tryb:", anchor="w")
+        self.appearance_mode_label.grid(row=6, column=0, padx=(20, 0), pady=12)
+        self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(self.frame_left, values=["Jasny", "Ciemny", "Systemowy"],
                                                                        command=self.change_appearance_mode)
-        self.appearance_mode_optionemenu.grid(row=6, column=0, padx=(20, 20), pady=(10, 20))
+        self.appearance_mode_optionemenu.grid(row=6, column=1, padx=(20, 20), pady=12)
 
         # ============ frame_right ============
 
@@ -73,15 +85,15 @@ class App(customtkinter.CTk):
 
         self.map_widget = TkinterMapView(self.frame_right, corner_radius=0)
         self.map_widget.grid(row=1, rowspan=1, column=0, columnspan=3, sticky="nswe", padx=(0, 0), pady=(0, 0))
-        self.map_widget.add_right_click_menu_command(label="Drop the meteorite", command=self.add_circle, pass_coords=True)
+        self.map_widget.add_right_click_menu_command(label="Upuść obiekt", command=self.add_circle, pass_coords=True)
 
         self.entry = customtkinter.CTkEntry(master=self.frame_right,
-                                            placeholder_text="type address")
+                                            placeholder_text="wpisz adres")
         self.entry.grid(row=0, column=0, sticky="we", padx=(12, 0), pady=12)
         self.entry.bind("<Return>", self.search_event)
 
         self.button_5 = customtkinter.CTkButton(master=self.frame_right,
-                                                text="Search",
+                                                text="Szukaj",
                                                 width=90,
                                                 command=self.search_event)
         self.button_5.grid(row=0, column=1, sticky="w", padx=(12, 0), pady=12)
@@ -89,28 +101,21 @@ class App(customtkinter.CTk):
         # Set default values
         self.map_widget.set_address("Wrocław")
         self.map_option_menu.set("OpenStreetMap")
-        self.appearance_mode_optionemenu.set("Dark")
+        self.appearance_mode_optionemenu.set("Jasny")
 
     def search_event(self, event=None):
         self.map_widget.set_address(self.entry.get())
 
-    def set_marker_event(self):
-        current_position = self.map_widget.get_position()
-        self.marker_list.append(self.map_widget.set_marker(current_position[0], current_position[1]))
-
-    def clear_marker_event(self):
-        for marker in self.marker_list:
-            marker.delete()
-
     def change_appearance_mode(self, new_appearance_mode: str):
-        customtkinter.set_appearance_mode(new_appearance_mode)
+        translations = {"Jasny": "Light", "Ciemny": "Dark", "Systemowy": "System"}
+        customtkinter.set_appearance_mode(translations[new_appearance_mode])
 
     def change_map(self, new_map: str):
         if new_map == "OpenStreetMap":
             self.map_widget.set_tile_server("https://a.tile.openstreetmap.org/{z}/{x}/{y}.png")
-        elif new_map == "Google normal":
+        elif new_map == "Google normalny":
             self.map_widget.set_tile_server("https://mt0.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}&s=Ga", max_zoom=22)
-        elif new_map == "Google satellite":
+        elif new_map == "Google satelitarny":
             self.map_widget.set_tile_server("https://mt0.google.com/vt/lyrs=s&hl=en&x={x}&y={y}&z={z}&s=Ga", max_zoom=22)
 
     def on_closing(self, event=0):
