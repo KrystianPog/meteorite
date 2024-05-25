@@ -4,6 +4,8 @@ import numpy as np
 
 customtkinter.set_default_color_theme("blue")
 
+PLACEHOLDER_NUMERICAL_VALUE = 1
+
 
 class App(customtkinter.CTk):
 
@@ -21,7 +23,7 @@ class App(customtkinter.CTk):
         self.protocol("WM_DELETE_WINDOW", self.on_closing)
         self.bind("<Command-q>", self.on_closing)
         self.bind("<Command-w>", self.on_closing)
-        self.createcommand('tk::mac::Quit', self.on_closing)
+        self.createcommand("tk::mac::Quit", self.on_closing)
 
         # ============ create two CTkFrames ============
 
@@ -29,7 +31,9 @@ class App(customtkinter.CTk):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        self.frame_left = customtkinter.CTkFrame(master=self, width=150, corner_radius=0, fg_color=None)
+        self.frame_left = customtkinter.CTkFrame(
+            master=self, width=150, corner_radius=0, fg_color=None
+        )
         self.frame_left.grid(row=0, column=0, padx=0, pady=0, sticky="nsew")
 
         self.frame_right = customtkinter.CTkFrame(master=self, corner_radius=0)
@@ -39,40 +43,64 @@ class App(customtkinter.CTk):
 
         self.frame_left.grid_rowconfigure(4, weight=1)
 
-        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Średnica obiektu:", anchor="w")
-        self.appearance_mode_label.grid(row=0, column=0, padx=(20, 0), pady=(62,5))
-        self.entry = customtkinter.CTkEntry(master=self.frame_left,
-                                            placeholder_text="m")
-        self.entry.grid(row=0, column=1, sticky="w", padx=(20, 20), pady=(62,5))
+        self.appearance_mode_label = customtkinter.CTkLabel(
+            self.frame_left, text="Średnica obiektu:", anchor="w"
+        )
+        self.appearance_mode_label.grid(row=0, column=0, padx=(20, 0), pady=(62, 5))
+        self.entry_diameter = customtkinter.CTkEntry(
+            master=self.frame_left, placeholder_text="m"
+        )
+        self.entry_diameter.grid(
+            row=0, column=1, sticky="w", padx=(20, 20), pady=(62, 5)
+        )
 
-        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Gęstość obiektu:", anchor="w")
+        self.appearance_mode_label = customtkinter.CTkLabel(
+            self.frame_left, text="Gęstość obiektu:", anchor="w"
+        )
         self.appearance_mode_label.grid(row=1, column=0, padx=(20, 0), pady=5)
-        self.entry = customtkinter.CTkEntry(master=self.frame_left,
-                                            placeholder_text="kg/m^3")
-        self.entry.grid(row=1, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_density = customtkinter.CTkEntry(
+            master=self.frame_left, placeholder_text="kg/m^3"
+        )
+        self.entry_density.grid(row=1, column=1, sticky="w", padx=(20, 20), pady=5)
 
-        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Prędkość uderzenia:", anchor="w")
+        self.appearance_mode_label = customtkinter.CTkLabel(
+            self.frame_left, text="Prędkość uderzenia:", anchor="w"
+        )
         self.appearance_mode_label.grid(row=2, column=0, padx=(20, 0), pady=5)
-        self.entry = customtkinter.CTkEntry(master=self.frame_left,
-                                            placeholder_text="km/s")
-        self.entry.grid(row=2, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_velocity = customtkinter.CTkEntry(
+            master=self.frame_left, placeholder_text="km/s"
+        )
+        self.entry_velocity.grid(row=2, column=1, sticky="w", padx=(20, 20), pady=5)
 
-        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Kąt uderzenia:", anchor="w")
+        self.appearance_mode_label = customtkinter.CTkLabel(
+            self.frame_left, text="Kąt uderzenia:", anchor="w"
+        )
         self.appearance_mode_label.grid(row=3, column=0, padx=(20, 0), pady=5)
-        self.entry = customtkinter.CTkEntry(master=self.frame_left,
-                                            placeholder_text="(w stopniach)")
-        self.entry.grid(row=3, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_angle = customtkinter.CTkEntry(
+            master=self.frame_left, placeholder_text="(w stopniach)"
+        )
+        self.entry_angle.grid(row=3, column=1, sticky="w", padx=(20, 20), pady=5)
 
-        self.map_label = customtkinter.CTkLabel(self.frame_left, text="Wygląd:", anchor="w")
+        self.map_label = customtkinter.CTkLabel(
+            self.frame_left, text="Wygląd:", anchor="w"
+        )
         self.map_label.grid(row=5, column=0, padx=(20, 0), pady=12)
-        self.map_option_menu = customtkinter.CTkOptionMenu(self.frame_left, values=["OpenStreetMap", "Google normalny", "Google satelitarny"],
-                                                                       command=self.change_map)
+        self.map_option_menu = customtkinter.CTkOptionMenu(
+            self.frame_left,
+            values=["OpenStreetMap", "Google normalny", "Google satelitarny"],
+            command=self.change_map,
+        )
         self.map_option_menu.grid(row=5, column=1, padx=(20, 20), pady=12)
 
-        self.appearance_mode_label = customtkinter.CTkLabel(self.frame_left, text="Tryb:", anchor="w")
+        self.appearance_mode_label = customtkinter.CTkLabel(
+            self.frame_left, text="Tryb:", anchor="w"
+        )
         self.appearance_mode_label.grid(row=6, column=0, padx=(20, 0), pady=12)
-        self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(self.frame_left, values=["Jasny", "Ciemny", "Systemowy"],
-                                                                       command=self.change_appearance_mode)
+        self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(
+            self.frame_left,
+            values=["Jasny", "Ciemny", "Systemowy"],
+            command=self.change_appearance_mode,
+        )
         self.appearance_mode_optionemenu.grid(row=6, column=1, padx=(20, 20), pady=12)
 
         # ============ frame_right ============
@@ -84,18 +112,28 @@ class App(customtkinter.CTk):
         self.frame_right.grid_columnconfigure(2, weight=1)
 
         self.map_widget = TkinterMapView(self.frame_right, corner_radius=0)
-        self.map_widget.grid(row=1, rowspan=1, column=0, columnspan=3, sticky="nswe", padx=(0, 0), pady=(0, 0))
-        self.map_widget.add_right_click_menu_command(label="Upuść obiekt", command=self.add_circle, pass_coords=True)
+        self.map_widget.grid(
+            row=1,
+            rowspan=1,
+            column=0,
+            columnspan=3,
+            sticky="nswe",
+            padx=(0, 0),
+            pady=(0, 0),
+        )
+        self.map_widget.add_right_click_menu_command(
+            label="Pierdolnij", command=self.drop_meteor, pass_coords=True
+        )
 
-        self.entry = customtkinter.CTkEntry(master=self.frame_right,
-                                            placeholder_text="wpisz adres")
-        self.entry.grid(row=0, column=0, sticky="we", padx=(12, 0), pady=12)
-        self.entry.bind("<Return>", self.search_event)
+        self.entry_search = customtkinter.CTkEntry(
+            master=self.frame_right, placeholder_text="wpisz adres"
+        )
+        self.entry_search.grid(row=0, column=0, sticky="we", padx=(12, 0), pady=12)
+        self.entry_search.bind("<Return>", self.search_event)
 
-        self.button_5 = customtkinter.CTkButton(master=self.frame_right,
-                                                text="Szukaj",
-                                                width=90,
-                                                command=self.search_event)
+        self.button_5 = customtkinter.CTkButton(
+            master=self.frame_right, text="Szukaj", width=90, command=self.search_event
+        )
         self.button_5.grid(row=0, column=1, sticky="w", padx=(12, 0), pady=12)
 
         # Set default values
@@ -104,7 +142,7 @@ class App(customtkinter.CTk):
         self.appearance_mode_optionemenu.set("Jasny")
 
     def search_event(self, event=None):
-        self.map_widget.set_address(self.entry.get())
+        self.map_widget.set_address(self.entry_search.get())
 
     def change_appearance_mode(self, new_appearance_mode: str):
         translations = {"Jasny": "Light", "Ciemny": "Dark", "Systemowy": "System"}
@@ -112,11 +150,19 @@ class App(customtkinter.CTk):
 
     def change_map(self, new_map: str):
         if new_map == "OpenStreetMap":
-            self.map_widget.set_tile_server("https://a.tile.openstreetmap.org/{z}/{x}/{y}.png")
+            self.map_widget.set_tile_server(
+                "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            )
         elif new_map == "Google normalny":
-            self.map_widget.set_tile_server("https://mt0.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}&s=Ga", max_zoom=22)
+            self.map_widget.set_tile_server(
+                "https://mt0.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}&s=Ga",
+                max_zoom=22,
+            )
         elif new_map == "Google satelitarny":
-            self.map_widget.set_tile_server("https://mt0.google.com/vt/lyrs=s&hl=en&x={x}&y={y}&z={z}&s=Ga", max_zoom=22)
+            self.map_widget.set_tile_server(
+                "https://mt0.google.com/vt/lyrs=s&hl=en&x={x}&y={y}&z={z}&s=Ga",
+                max_zoom=22,
+            )
 
     def on_closing(self, event=0):
         self.destroy()
@@ -124,18 +170,71 @@ class App(customtkinter.CTk):
     def start(self):
         self.mainloop()
 
-    def add_circle(self, coords):
-        theta = np.linspace(0, 2*np.pi, 100)
-        r = np.sqrt(0.00000006)
+    def drop_meteor(self, coords):
+        projectile_diameter = float(self.entry_diameter.get())
+        projectile_density = float(self.entry_density.get())
+        impact_velocity = float(self.entry_velocity.get())
+        impact_angle = float(self.entry_angle.get())
 
-        x = r*np.cos(theta)
-        y = r*np.sin(theta)
+        print(projectile_diameter, projectile_density, impact_velocity, impact_angle)
+
+        diam, depth = self.calc_crater_dimensions(
+            projectile_diameter=projectile_diameter,
+            projectile_density=projectile_density,
+            impact_velocity=impact_velocity,
+            impact_angle=impact_angle,
+        )
+        # print(diam,depth)
+        # self.add_circle(coords=coords, radius=3.33 * 1e-6)
+
+    def add_circle(self, coords, radius, color="red"):
+        theta = np.linspace(0, 2 * np.pi, 100)
+
+        x = radius * np.cos(theta)
+        y = radius * np.sin(theta)
 
         new_coords = decimal_to_osm(*coords, 1)
 
-        circle = [osm_to_decimal(x[i] + new_coords[0], y[i] + new_coords[1], 1) for i in range(100)]
+        circle = [
+            osm_to_decimal(x[i] + new_coords[0], y[i] + new_coords[1], 1)
+            for i in range(100)
+        ]
 
-        self.map_widget.set_polygon(circle)
+        self.map_widget.set_polygon(circle, fill_color=color, outline_color=color)
+
+    def calc_crater_dimensions(
+        self,
+        projectile_diameter,
+        projectile_density,
+        impact_velocity,
+        impact_angle,
+    ):
+        planet_density = PLACEHOLDER_NUMERICAL_VALUE
+        planet_gravity = PLACEHOLDER_NUMERICAL_VALUE
+        C = PLACEHOLDER_NUMERICAL_VALUE
+
+        earth_level_diameter = (
+            C
+            * (np.sin(impact_angle) * projectile_density / planet_density) ** (1 / 3)
+            * (projectile_diameter**7 * impact_velocity**4 * planet_gravity ** (-2))
+            ** (1 / 9)
+        )
+
+        depth = earth_level_diameter / (2 * np.sqrt(2))
+
+        return (earth_level_diameter, depth)
+
+    def density_event(self, event=None):
+        self.projectile_density = float(self.entry_density.get())
+
+    def diameter_event(self, event=None):
+        self.projectile_diameter = float(self.entry_diameter.get())
+
+    def velocity_event(self, event=None):
+        self.impact_velocity = float(self.entry_velocity.get())
+
+    def angle_event(self, event=None):
+        self.impact_angle = float(self.entry_angle.get())
 
 
 if __name__ == "__main__":
