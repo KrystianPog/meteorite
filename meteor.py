@@ -25,6 +25,11 @@ class App(customtkinter.CTk):
         self.bind("<Command-w>", self.on_closing)
         self.createcommand("tk::mac::Quit", self.on_closing)
 
+        self.projectile_diameter = []
+        self.projectile_density = []
+        self.impact_velocity = []
+        self.impact_angle = []
+
         # ============ create two CTkFrames ============
 
         self.grid_columnconfigure(0, weight=0)
@@ -53,6 +58,7 @@ class App(customtkinter.CTk):
         self.entry_diameter.grid(
             row=0, column=1, sticky="w", padx=(20, 20), pady=(62, 5)
         )
+        self.entry_diameter.bind("<FocusOut>", self.diameter_event)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Gęstość obiektu:", anchor="w"
@@ -62,6 +68,7 @@ class App(customtkinter.CTk):
             master=self.frame_left, placeholder_text="kg/m^3"
         )
         self.entry_density.grid(row=1, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_density.bind("<FocusOut>", self.density_event)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Prędkość uderzenia:", anchor="w"
@@ -71,6 +78,7 @@ class App(customtkinter.CTk):
             master=self.frame_left, placeholder_text="km/s"
         )
         self.entry_velocity.grid(row=2, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_velocity.bind("<FocusOut>", self.velocity_event)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Kąt uderzenia:", anchor="w"
@@ -80,6 +88,7 @@ class App(customtkinter.CTk):
             master=self.frame_left, placeholder_text="(w stopniach)"
         )
         self.entry_angle.grid(row=3, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_angle.bind("<FocusOut>", self.angle_event)
 
         self.map_label = customtkinter.CTkLabel(
             self.frame_left, text="Wygląd:", anchor="w"
@@ -171,21 +180,22 @@ class App(customtkinter.CTk):
         self.mainloop()
 
     def drop_meteor(self, coords):
-        projectile_diameter = float(self.entry_diameter.get())
-        projectile_density = float(self.entry_density.get())
-        impact_velocity = float(self.entry_velocity.get())
-        impact_angle = float(self.entry_angle.get())
+        if self.projectile_density and self.projectile_diameter and self.impact_velocity and self.impact_angle:
+            projectile_diameter = self.projectile_density[0]
+            projectile_density = self.projectile_diameter[0]
+            impact_velocity = self.impact_velocity[0]
+            impact_angle = self.impact_angle[0]
 
-        print(projectile_diameter, projectile_density, impact_velocity, impact_angle)
+            print(projectile_diameter, projectile_density, impact_velocity, impact_angle)
 
-        diam, depth = self.calc_crater_dimensions(
-            projectile_diameter=projectile_diameter,
-            projectile_density=projectile_density,
-            impact_velocity=impact_velocity,
-            impact_angle=impact_angle,
-        )
-        # print(diam,depth)
-        # self.add_circle(coords=coords, radius=3.33 * 1e-6)
+            diam, depth = self.calc_crater_dimensions(
+                projectile_diameter=projectile_diameter,
+                projectile_density=projectile_density,
+                impact_velocity=impact_velocity,
+                impact_angle=impact_angle,
+            )
+            # print(diam,depth)
+            # self.add_circle(coords=coords, radius=3.33 * 1e-6)
 
     def add_circle(self, coords, radius, color="red"):
         theta = np.linspace(0, 2 * np.pi, 100)
@@ -225,16 +235,28 @@ class App(customtkinter.CTk):
         return (earth_level_diameter, depth)
 
     def density_event(self, event=None):
-        self.projectile_density = float(self.entry_density.get())
+        if self.projectile_density:
+            self.projectile_density.pop()
+
+        self.projectile_density.append(float(self.entry_density.get()))
 
     def diameter_event(self, event=None):
-        self.projectile_diameter = float(self.entry_diameter.get())
+        if self.projectile_diameter:
+            self.projectile_diameter.pop()
+
+        self.projectile_diameter.append(float(self.entry_diameter.get()))
 
     def velocity_event(self, event=None):
-        self.impact_velocity = float(self.entry_velocity.get())
+        if self.impact_velocity:
+            self.impact_velocity.pop()
+
+        self.impact_velocity.append(float(self.entry_velocity.get()))
 
     def angle_event(self, event=None):
-        self.impact_angle = float(self.entry_angle.get())
+        if self.impact_angle:
+            self.impact_angle.pop()
+
+        self.impact_angle.append(float(self.entry_angle.get()))
 
 
 if __name__ == "__main__":
