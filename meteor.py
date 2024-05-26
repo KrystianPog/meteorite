@@ -23,7 +23,6 @@ class App(customtkinter.CTk):
 
         self.protocol("WM_DELETE_WINDOW", self.on_closing)
         self.bind("<Command-q>", self.on_closing)
-        self.bind("<Command-w>", self.on_closing)
         self.createcommand("tk::mac::Quit", self.on_closing)
 
         self.projectile_diameter = []
@@ -132,7 +131,7 @@ class App(customtkinter.CTk):
             pady=(0, 0),
         )
         self.map_widget.add_right_click_menu_command(
-            label="Pierdolnij", command=self.drop_meteor, pass_coords=True
+            label="Zrzuć meteor", command=self.drop_meteor, pass_coords=True
         )
 
         self.entry_search = customtkinter.CTkEntry(
