@@ -28,12 +28,12 @@ następujące trudności:
 po przeniesiu plików `requirements.txt` oraz `meteor.py`, przed pierwszym
 użyciem aplikacji należy wywołać komendy
 
-python -m venv .venv
+`python -m venv .venv
 source .venv/Scripts/activate
-pip install -r requirements.txt
+pip install -r requirements.txt`
 
 następnie do włączenia aplikacji wystarczy 
 
-python meteor.py
+`python meteor.py`
 
 
