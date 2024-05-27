@@ -1,11 +1,59 @@
 import customtkinter
 from tkintermapview import TkinterMapView, decimal_to_osm, osm_to_decimal
+from tkintermapview.canvas_polygon import CanvasPolygon
 import numpy as np
 import scipy.optimize as op
+from typing import Tuple, List
+from dataclasses import dataclass
+
+
+PLACEHOLDER_NUMERICAL_VALUE = 1
+
 
 customtkinter.set_default_color_theme("blue")
 
-PLACEHOLDER_NUMERICAL_VALUE = 1
+
+def add_circle(map_view: TkinterMapView, coords, radius, color):
+    theta = np.linspace(0, 2 * np.pi, 100)
+
+    x = radius * np.cos(theta)
+    y = radius * np.sin(theta)
+
+    new_coords = decimal_to_osm(*coords, 1)
+
+    circle = [
+        osm_to_decimal(x[i] + new_coords[0], y[i] + new_coords[1], 1)
+        for i in range(100)
+    ]
+
+    return map_view.set_polygon(circle, fill_color=color, outline_color=color)
+
+
+@dataclass
+class DrawnThreeBalls:
+    first_circle: CanvasPolygon
+    second_circle: CanvasPolygon
+    third_circle: CanvasPolygon
+
+    def delete(self):
+        self.first_circle.delete()
+        self.second_circle.delete()
+        self.third_circle.delete()
+
+
+@dataclass
+class ThreeBalls:
+    coords: Tuple[float, float]
+    outer_radius: float
+    middle_radius: float
+    inner_radius: float
+
+    def draw(self, map_view: TkinterMapView):
+        outer_ball = add_circle(map_view, self.coords, self.outer_radius, "yellow")
+        middle_ball = add_circle(map_view, self.coords, self.middle_radius, "orange")
+        inner_ball = add_circle(map_view, self.coords, self.inner_radius, "red")
+
+        return DrawnThreeBalls(outer_ball, middle_ball, inner_ball)
 
 
 class App(customtkinter.CTk):
@@ -29,6 +77,16 @@ class App(customtkinter.CTk):
         self.projectile_density = []
         self.impact_velocity = []
         self.impact_angle = []
+
+        # if True draws only heat balls, if False draws only craters
+        self.draw_heat_balls = True
+
+        # ============ stored and drawn circles ============
+
+        self.heat_balls: List[ThreeBalls] = []
+        self.craters: List[ThreeBalls] = []
+        self.drawn_heat_balls: List[DrawnThreeBalls] = []
+        self.drawn_craters: List[DrawnThreeBalls] = []
 
         # ============ create two CTkFrames ============
 
@@ -150,6 +208,70 @@ class App(customtkinter.CTk):
         self.map_option_menu.set("OpenStreetMap")
         self.appearance_mode_optionemenu.set("Jasny")
 
+    def drop_meteor(self, coords):
+        if (
+            self.projectile_density
+            and self.projectile_diameter
+            and self.impact_velocity
+            and self.impact_angle
+        ):
+            projectile_diameter = self.projectile_density[0]
+            projectile_density = self.projectile_diameter[0]
+            impact_velocity = self.impact_velocity[0]
+            impact_angle = self.impact_angle[0]
+
+            r1, r2, r3 = self.calc_thermal_radiation(
+                projectile_diameter, projectile_density, impact_velocity
+            )
+
+            heat_ball = ThreeBalls(coords, r1 * 1e-5, r2 * 1e-5, r3 * 1e-5)
+            self.heat_balls.append(heat_ball)
+
+            crater = ThreeBalls(coords, r1 * 1e-5, r2 * 1e-5, r3 * 1e-5)
+            self.craters.append(crater)
+
+            if self.draw_heat_balls:
+                self.drawn_heat_balls.append(heat_ball.draw(self.map_widget))
+            else:
+                crater.draw(self.map_widget)
+
+        print(self.craters, self.heat_balls)
+        print(self.drawn_craters, self.drawn_heat_balls)
+
+    def start_drawing_heat_balls(self):
+        if self.draw_heat_balls:
+            return
+
+        self.draw_heat_balls = True
+        for crater in self.drawn_craters:
+            crater.delete()
+        self.drawn_craters = []
+
+        for heat_ball in self.heat_balls:
+            heat_ball.draw(self.map_widget)
+
+    def start_drawing_craters(self):
+        if not self.draw_heat_balls:
+            return
+
+        self.draw_heat_balls = False
+        for heat_ball in self.drawn_heat_balls:
+            heat_ball.delete()
+        self.drawn_heat_balls = []
+
+        for crater in self.craters:
+            crater.draw(self.map_widget)
+
+    def clear_drawings_and_memory(self):
+        self.craters = []
+        self.heat_balls = []
+        for crater in self.drawn_craters:
+            crater.delete()
+        for heat_ball in self.drawn_heat_balls:
+            heat_ball.delete()
+        self.drawn_craters = []
+        self.drawn_heat_balls = []
+
     def search_event(self, event=None):
         self.map_widget.set_address(self.entry_search.get())
 
@@ -179,36 +301,6 @@ class App(customtkinter.CTk):
     def start(self):
         self.mainloop()
 
-    def drop_meteor(self, coords):
-        if self.projectile_density and self.projectile_diameter and self.impact_velocity and self.impact_angle:
-            projectile_diameter = self.projectile_density[0]
-            projectile_density = self.projectile_diameter[0]
-            impact_velocity = self.impact_velocity[0]
-            impact_angle = self.impact_angle[0]
-
-            r1, r2, r3 = self.calc_thermal_radiation(projectile_diameter, projectile_density, impact_velocity)
-
-            print(r1, r2, r3)
-
-            self.add_circle(coords, r1*1E-5, "yellow")
-            self.add_circle(coords, r2*1E-5, "orange")
-            self.add_circle(coords, r3*1E-5, "red")
-
-    def add_circle(self, coords, radius, color="red"):
-        theta = np.linspace(0, 2 * np.pi, 100)
-
-        x = radius * np.cos(theta)
-        y = radius * np.sin(theta)
-
-        new_coords = decimal_to_osm(*coords, 1)
-
-        circle = [
-            osm_to_decimal(x[i] + new_coords[0], y[i] + new_coords[1], 1)
-            for i in range(100)
-        ]
-
-        self.map_widget.set_polygon(circle, fill_color=color, outline_color=color)
-
     def calc_thermal_radiation(
         self,
         projectile_diameter,
@@ -219,20 +311,26 @@ class App(customtkinter.CTk):
             return None
 
         eta = 3 * 10 ** (-3)
-        E = np.pi / 12 * projectile_density * projectile_diameter ** 3 * (impact_velocity * 1000) ** 2
-        E_in_Mt = E * 2.39005736137667E-16
+        E = (
+            np.pi
+            / 12
+            * projectile_density
+            * projectile_diameter**3
+            * (impact_velocity * 1000) ** 2
+        )
+        E_in_Mt = E * 2.39005736137667e-16
 
-        R_f = 0.002 * E ** (1/3)
+        R_f = 0.002 * E ** (1 / 3)
         R_E = 6378 * 10**3
 
-        h = lambda r,val: (1 - np.cos(r/R_E)) * R_E - val
-        delta = lambda r: np.arccos(h(r,0) / R_f)
+        h = lambda r, val: (1 - np.cos(r / R_E)) * R_E - val
+        delta = lambda r: np.arccos(h(r, 0) / R_f)
 
-        f = lambda r: (2 / np.pi) * (delta(r) - (h(r,0) / R_f) * np.sin(delta(r)))
-        phi = lambda r: (eta * E) / (2 * np.pi * r ** 2)
-        f_times_phi = lambda r,val: f(r) * phi(r) - val
+        f = lambda r: (2 / np.pi) * (delta(r) - (h(r, 0) / R_f) * np.sin(delta(r)))
+        phi = lambda r: (eta * E) / (2 * np.pi * r**2)
+        f_times_phi = lambda r, val: f(r) * phi(r) - val
 
-        r_max = op.brentq(h, 0.001, np.pi*R_E, args=R_f)
+        r_max = op.brentq(h, 0.001, np.pi * R_E, args=R_f)
         r1 = op.brentq(f_times_phi, 0.001, r_max, args=0.13 * 10**6 * E_in_Mt)
         r2 = op.brentq(f_times_phi, 0.001, r_max, args=0.25 * 10**6 * E_in_Mt)
         r3 = op.brentq(f_times_phi, 0.001, r_max, args=0.42 * 10**6 * E_in_Mt)
