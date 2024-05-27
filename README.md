@@ -13,10 +13,12 @@ następujące trudności:
  <li>
   Nie dla wszystkich parametrów obliczenia zdają się działać, przykładem takich,
   które powinny działać to:
-     średnia: 2100
-     gęstość: 1000
-     prędkość: 16
-     kąt: 20
+   <ol>
+    <li>średnia: 2100</li>
+    <li>gęstość: 1000</li>
+    <li>prędkość: 16</li>
+    <li>kąt: 20</li>
+   </ol>
  </li>
  <li>
  Rozmiary na mapie nie są jeszcze przeskalowane.
@@ -25,15 +27,21 @@ następujące trudności:
 
 #### PRZYGOTOWANIE I UŻYCIE APLIKACJI
 
-po przeniesiu plików `requirements.txt` oraz `meteor.py`, przed pierwszym
+Po przeniesiu plików `requirements.txt` oraz `meteor.py` do wspólnego folderu, przed pierwszym
 użyciem aplikacji należy wywołać komendy
 
-`python -m venv .venv
+```
+python -m venv .venv
 source .venv/Scripts/activate
-pip install -r requirements.txt`
+pip install -r requirements.txt
+```
 
 następnie do włączenia aplikacji wystarczy 
 
 `python meteor.py`
 
+#### ZRZUCANIE METEORYTU
 
+W celu zrzucenia meteorytu, należy wypełnić pola parametrów, a następnie
+kliknąć prawym przyciskiem myszy na docelowym miejscu na mapie
+i wybrać opcję `zrzuć meteoryt`.
