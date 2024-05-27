@@ -104,7 +104,7 @@ class App(customtkinter.CTk):
 
         # ============ frame_left ============
 
-        self.frame_left.grid_rowconfigure(4, weight=1)
+        self.frame_left.grid_rowconfigure(5, weight=1)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Średnica obiektu:", anchor="w"
@@ -148,27 +148,38 @@ class App(customtkinter.CTk):
         self.entry_angle.grid(row=3, column=1, sticky="w", padx=(20, 20), pady=5)
         self.entry_angle.bind("<Leave>", self.angle_event)
 
+        self.show_mode_label = customtkinter.CTkLabel(
+            self.frame_left, text="Pokaż:", anchor="w"
+        )
+        self.show_mode_label.grid(row=4, column=0, padx=(20, 0), pady=10)
+        self.show_mode_optionemenu = customtkinter.CTkOptionMenu(
+            self.frame_left,
+            values=["Skutki termalne", "Wielkość krateru"],
+            command=self.change_show_mode,
+        )
+        self.show_mode_optionemenu.grid(row=4, column=1, padx=(20, 20), pady=12)
+
         self.map_label = customtkinter.CTkLabel(
             self.frame_left, text="Wygląd:", anchor="w"
         )
-        self.map_label.grid(row=5, column=0, padx=(20, 0), pady=12)
+        self.map_label.grid(row=6, column=0, padx=(20, 0), pady=12)
         self.map_option_menu = customtkinter.CTkOptionMenu(
             self.frame_left,
             values=["OpenStreetMap", "Google normalny", "Google satelitarny"],
             command=self.change_map,
         )
-        self.map_option_menu.grid(row=5, column=1, padx=(20, 20), pady=12)
+        self.map_option_menu.grid(row=6, column=1, padx=(20, 20), pady=12)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Tryb:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=6, column=0, padx=(20, 0), pady=12)
+        self.appearance_mode_label.grid(row=7, column=0, padx=(20, 0), pady=12)
         self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(
             self.frame_left,
             values=["Jasny", "Ciemny", "Systemowy"],
             command=self.change_appearance_mode,
         )
-        self.appearance_mode_optionemenu.grid(row=6, column=1, padx=(20, 20), pady=12)
+        self.appearance_mode_optionemenu.grid(row=7, column=1, padx=(20, 20), pady=12)
 
         # ============ frame_right ============
 
@@ -207,6 +218,7 @@ class App(customtkinter.CTk):
         self.map_widget.set_address("Wrocław")
         self.map_option_menu.set("OpenStreetMap")
         self.appearance_mode_optionemenu.set("Jasny")
+        self.show_mode_optionemenu.set("Skutki termalne")
 
     def drop_meteor(self, coords):
         if (
@@ -235,7 +247,6 @@ class App(customtkinter.CTk):
             else:
                 crater.draw(self.map_widget)
 
-        print(self.craters, self.heat_balls)
         print(self.drawn_craters, self.drawn_heat_balls)
 
     def start_drawing_heat_balls(self):
@@ -294,6 +305,15 @@ class App(customtkinter.CTk):
                 "https://mt0.google.com/vt/lyrs=s&hl=en&x={x}&y={y}&z={z}&s=Ga",
                 max_zoom=22,
             )
+
+    def change_show_mode(self, new_show_mode: str):
+        if new_show_mode == "Skutki termalne":
+            self.draw_heat_balls = True
+            print(self.draw_heat_balls)
+
+        elif new_show_mode == "Wielkość krateru":
+            self.draw_heat_balls = False
+            print(self.draw_heat_balls)
 
     def on_closing(self, event=0):
         self.destroy()
