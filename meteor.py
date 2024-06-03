@@ -30,6 +30,10 @@ class App(customtkinter.CTk):
         self.impact_velocity = []
         self.impact_angle = []
 
+        self.coords = []
+        self.thermal_radius = []
+        self.crater_radius = []
+
         # ============ create two CTkFrames ============
 
         self.grid_columnconfigure(0, weight=0)
@@ -46,7 +50,7 @@ class App(customtkinter.CTk):
 
         # ============ frame_left ============
 
-        self.frame_left.grid_rowconfigure(4, weight=1)
+        self.frame_left.grid_rowconfigure(5, weight=1)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Średnica obiektu:", anchor="w"
@@ -90,42 +94,54 @@ class App(customtkinter.CTk):
         self.entry_angle.grid(row=3, column=1, sticky="w", padx=(20, 20), pady=5)
         self.entry_angle.bind("<Leave>", self.angle_event)
 
+        self.show_mode_label = customtkinter.CTkLabel(
+            self.frame_left, text="Pokaż:", anchor="w"
+        )
+        self.show_mode_label.grid(row=4, column=0, padx=(20, 0), pady=10)
+        self.show_mode_optionemenu = customtkinter.CTkOptionMenu(
+            self.frame_left,
+            values=["Wielkość krateru", "Skutki termalne"],
+            command=self.change_show_mode,
+        )
+        self.show_mode_optionemenu.grid(row=4, column=1, padx=(20, 20), pady=12)
+
         self.map_label = customtkinter.CTkLabel(
             self.frame_left, text="Wygląd:", anchor="w"
         )
-        self.map_label.grid(row=5, column=0, padx=(20, 0), pady=12)
+        self.map_label.grid(row=6, column=0, padx=(20, 0), pady=12)
         self.map_option_menu = customtkinter.CTkOptionMenu(
             self.frame_left,
             values=["OpenStreetMap", "Google normalny", "Google satelitarny"],
             command=self.change_map,
         )
-        self.map_option_menu.grid(row=5, column=1, padx=(20, 20), pady=12)
+        self.map_option_menu.grid(row=6, column=1, padx=(20, 20), pady=12)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Tryb:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=6, column=0, padx=(20, 0), pady=12)
+        self.appearance_mode_label.grid(row=7, column=0, padx=(20, 0), pady=12)
         self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(
             self.frame_left,
             values=["Jasny", "Ciemny", "Systemowy"],
             command=self.change_appearance_mode,
         )
-        self.appearance_mode_optionemenu.grid(row=6, column=1, padx=(20, 20), pady=12)
+        self.appearance_mode_optionemenu.grid(row=7, column=1, padx=(20, 20), pady=12)
 
         # ============ frame_right ============
 
         self.frame_right.grid_rowconfigure(1, weight=1)
         self.frame_right.grid_rowconfigure(0, weight=0)
-        self.frame_right.grid_columnconfigure(0, weight=1)
+        self.frame_right.grid_columnconfigure(0, weight=3)
         self.frame_right.grid_columnconfigure(1, weight=0)
         self.frame_right.grid_columnconfigure(2, weight=1)
+        self.frame_right.grid_columnconfigure(3, weight=0)
 
         self.map_widget = TkinterMapView(self.frame_right, corner_radius=0)
         self.map_widget.grid(
             row=1,
             rowspan=1,
             column=0,
-            columnspan=3,
+            columnspan=4,
             sticky="nswe",
             padx=(0, 0),
             pady=(0, 0),
@@ -140,18 +156,31 @@ class App(customtkinter.CTk):
         self.entry_search.grid(row=0, column=0, sticky="we", padx=(12, 0), pady=12)
         self.entry_search.bind("<Return>", self.search_event)
 
-        self.button_5 = customtkinter.CTkButton(
+        self.search_button = customtkinter.CTkButton(
             master=self.frame_right, text="Szukaj", width=90, command=self.search_event
         )
-        self.button_5.grid(row=0, column=1, sticky="w", padx=(12, 0), pady=12)
+        self.search_button.grid(row=0, column=1, sticky="w", padx=(12, 0), pady=12)
+
+        self.clear_button = customtkinter.CTkButton(
+            master=self.frame_right, text="Wyczyść mapę", width=90, command=self.clear_event
+        )
+        self.clear_button.grid(row=0, column=3, sticky="w", padx=(12, 20), pady=12)
 
         # Set default values
-        self.map_widget.set_address("Wrocław")
+        self.map_widget.set_position(51.1089776, 17.0326689)
+        self.map_widget.set_zoom(10)
         self.map_option_menu.set("OpenStreetMap")
         self.appearance_mode_optionemenu.set("Jasny")
+        self.show_mode_optionemenu.set("Wielkość krateru")
 
     def search_event(self, event=None):
         self.map_widget.set_address(self.entry_search.get())
+
+    def clear_event(self, event=None):
+        self.coords.clear()
+        self.crater_radius.clear()
+        self.thermal_radius.clear()
+        self.map_widget.delete_all_polygon()
 
     def change_appearance_mode(self, new_appearance_mode: str):
         translations = {"Jasny": "Light", "Ciemny": "Dark", "Systemowy": "System"}
@@ -173,6 +202,31 @@ class App(customtkinter.CTk):
                 max_zoom=22,
             )
 
+    def change_show_mode(self, new_show_mode: str):
+        coords = self.coords
+
+        # Do zrobienia żeby rysował promienie krateru z listy
+        if new_show_mode == "Wielkość krateru":
+            self.map_widget.delete_all_polygon()
+
+            for index, radius_list in enumerate(self.crater_radius):
+
+                if radius_list != None:
+                    pass
+        #
+
+        elif new_show_mode == "Skutki termalne":
+            self.map_widget.delete_all_polygon()
+
+            for index, radius_list in enumerate(self.thermal_radius):
+
+                if radius_list != None:
+                    r1, r2, r3 = radius_list
+
+                    self.add_circle(coords[index], r1*1E-5, "yellow", "yellow")
+                    self.add_circle(coords[index], r2*1E-5, "orange", "orange")
+                    self.add_circle(coords[index], r3*1E-5, "red", "red")
+
     def on_closing(self, event=0):
         self.destroy()
 
@@ -180,21 +234,33 @@ class App(customtkinter.CTk):
         self.mainloop()
 
     def drop_meteor(self, coords):
+        show_mode = self.show_mode_optionemenu.get()
+
         if self.projectile_density and self.projectile_diameter and self.impact_velocity and self.impact_angle:
             projectile_diameter = self.projectile_density[0]
             projectile_density = self.projectile_diameter[0]
             impact_velocity = self.impact_velocity[0]
             impact_angle = self.impact_angle[0]
 
+            self.coords.append(coords)
+
             r1, r2, r3 = self.calc_thermal_radiation(projectile_diameter, projectile_density, impact_velocity)
+            self.thermal_radius.append((r1, r2, r3))
 
-            print(r1, r2, r3)
+            # Do zrobienia żeby zapisywały promienie krateru i rysowało koła jak niżej w Skutkach termalnych
+            a = self.calc_crater_dimensions(projectile_diameter, projectile_density, impact_velocity, impact_angle)
+            self.crater_radius.append(a)
 
-            self.add_circle(coords, r1*1E-5, "yellow")
-            self.add_circle(coords, r2*1E-5, "orange")
-            self.add_circle(coords, r3*1E-5, "red")
+            if show_mode == "Wielkość krateru":
+                pass
+            #
 
-    def add_circle(self, coords, radius, color="red"):
+            elif show_mode == "Skutki termalne":
+                self.add_circle(coords, r1*1E-5, "yellow", "yellow")
+                self.add_circle(coords, r2*1E-5, "orange", "orange")
+                self.add_circle(coords, r3*1E-5, "red", "red")
+
+    def add_circle(self, coords, radius, fill_color, outline_color):
         theta = np.linspace(0, 2 * np.pi, 100)
 
         x = radius * np.cos(theta)
@@ -207,7 +273,7 @@ class App(customtkinter.CTk):
             for i in range(100)
         ]
 
-        self.map_widget.set_polygon(circle, fill_color=color, outline_color=color)
+        self.map_widget.set_polygon(circle, fill_color=fill_color, outline_color=outline_color)
 
     def calc_thermal_radiation(
         self,
@@ -232,10 +298,12 @@ class App(customtkinter.CTk):
         phi = lambda r: (eta * E) / (2 * np.pi * r ** 2)
         f_times_phi = lambda r,val: f(r) * phi(r) - val
 
+        # Do poprawy żeby szukało promieni a nie wywalało errory
         r_max = op.brentq(h, 0.001, np.pi*R_E, args=R_f)
         r1 = op.brentq(f_times_phi, 0.001, r_max, args=0.13 * 10**6 * E_in_Mt)
         r2 = op.brentq(f_times_phi, 0.001, r_max, args=0.25 * 10**6 * E_in_Mt)
         r3 = op.brentq(f_times_phi, 0.001, r_max, args=0.42 * 10**6 * E_in_Mt)
+        #
 
         return r1, r2, r3
 
@@ -260,6 +328,9 @@ class App(customtkinter.CTk):
         depth = earth_level_diameter / (2 * np.sqrt(2))
 
         return (earth_level_diameter, depth)
+
+####################################################################
+# Dodaj checki do parametrów czy nie są np prędkość = gyewgfa
 
     def density_event(self, event=None):
         density = self.entry_density.get()
@@ -296,6 +367,8 @@ class App(customtkinter.CTk):
 
         if angle:
             self.impact_angle.append(float(angle))
+
+####################################################################
 
 
 if __name__ == "__main__":
