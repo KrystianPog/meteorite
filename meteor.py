@@ -1,7 +1,12 @@
-import customtkinter
-from tkintermapview import TkinterMapView, decimal_to_osm, osm_to_decimal
 import numpy as np
-import scipy.optimize as op
+import scipy.integrate as integrate
+
+import customtkinter
+from tkintermapview import TkinterMapView
+
+from pyproj import CRS, Transformer
+from shapely.geometry import Point
+from shapely.ops import transform
 
 customtkinter.set_default_color_theme("blue")
 
@@ -79,7 +84,7 @@ class App(customtkinter.CTk):
         )
         self.appearance_mode_label.grid(row=2, column=0, padx=(20, 0), pady=5)
         self.entry_velocity = customtkinter.CTkEntry(
-            master=self.frame_left, placeholder_text="km/s"
+            master=self.frame_left, placeholder_text="km/s (>11 km/s)"
         )
         self.entry_velocity.grid(row=2, column=1, sticky="w", padx=(20, 20), pady=5)
         self.entry_velocity.bind("<Leave>", self.velocity_event)
@@ -217,15 +222,12 @@ class App(customtkinter.CTk):
 
         elif new_show_mode == "Skutki termalne":
             self.map_widget.delete_all_polygon()
+            colors_list = ["yellow", "orange", "red"]
 
-            for index, radius_list in enumerate(self.thermal_radius):
+            for i, radius_list in enumerate(self.thermal_radius):
 
-                if radius_list != None:
-                    r1, r2, r3 = radius_list
-
-                    self.add_circle(coords[index], r1*1E-5, "yellow", "yellow")
-                    self.add_circle(coords[index], r2*1E-5, "orange", "orange")
-                    self.add_circle(coords[index], r3*1E-5, "red", "red")
+                for j, radius in enumerate(radius_list):
+                    self.add_circle(coords[i], radius, colors_list[j], colors_list[j])
 
     def on_closing(self, event=0):
         self.destroy()
@@ -237,42 +239,41 @@ class App(customtkinter.CTk):
         show_mode = self.show_mode_optionemenu.get()
 
         if self.projectile_density and self.projectile_diameter and self.impact_velocity and self.impact_angle:
-            projectile_diameter = self.projectile_density[0]
-            projectile_density = self.projectile_diameter[0]
+            projectile_diameter = self.projectile_diameter[0]
+            projectile_density = self.projectile_density[0]
             impact_velocity = self.impact_velocity[0]
             impact_angle = self.impact_angle[0]
 
             self.coords.append(coords)
 
-            r1, r2, r3 = self.calc_thermal_radiation(projectile_diameter, projectile_density, impact_velocity)
-            self.thermal_radius.append((r1, r2, r3))
-
             # Do zrobienia żeby zapisywały promienie krateru i rysowało koła jak niżej w Skutkach termalnych
             a = self.calc_crater_dimensions(projectile_diameter, projectile_density, impact_velocity, impact_angle)
             self.crater_radius.append(a)
+
+            r_list = self.calc_thermal_radiation(projectile_diameter, projectile_density, impact_velocity, impact_angle)
+            self.thermal_radius.append(r_list)
 
             if show_mode == "Wielkość krateru":
                 pass
             #
 
             elif show_mode == "Skutki termalne":
-                self.add_circle(coords, r1*1E-5, "yellow", "yellow")
-                self.add_circle(coords, r2*1E-5, "orange", "orange")
-                self.add_circle(coords, r3*1E-5, "red", "red")
+                colors_list = ["yellow", "orange", "red"]
+
+                for index, radius in enumerate(r_list):
+                    self.add_circle(coords, radius, colors_list[index], colors_list[index])
 
     def add_circle(self, coords, radius, fill_color, outline_color):
-        theta = np.linspace(0, 2 * np.pi, 100)
+        """radius in meters"""
+        lat, lon = coords
 
-        x = radius * np.cos(theta)
-        y = radius * np.sin(theta)
+        aeqd_proj = CRS.from_proj4(
+            f"+proj=aeqd +lat_0={lat} +lon_0={lon} +x_0=0 +y_0=0")
+        tfmr = Transformer.from_proj(aeqd_proj, aeqd_proj.geodetic_crs)
+        buf = Point(0, 0).buffer(radius)
+        coords_list = transform(tfmr.transform, buf).exterior.coords[:]
 
-        new_coords = decimal_to_osm(*coords, 1)
-
-        circle = [
-            osm_to_decimal(x[i] + new_coords[0], y[i] + new_coords[1], 1)
-            for i in range(100)
-        ]
-
+        circle = [coord[::-1] for coord in coords_list]
         self.map_widget.set_polygon(circle, fill_color=fill_color, outline_color=outline_color)
 
     def calc_thermal_radiation(
@@ -280,32 +281,84 @@ class App(customtkinter.CTk):
         projectile_diameter,
         projectile_density,
         impact_velocity,
+        impact_angle,
     ):
-        if impact_velocity < 15:
-            return None
+        r_list = []
+        L_0 = projectile_diameter
+        rho_i = projectile_density
+        v_0 = impact_velocity * 1000
+        theta = impact_angle * (np.pi / 180)
+
+        H = 8000
+        C_D = 2
+
+        rho_0 = 1
+        rho = lambda z: rho_0 * np.exp(-z / H)
+
+        v = lambda z: v_0 * np.exp(- (3 * rho(z) * C_D * H) / (4 * rho_i * L_0 * np.sin(theta)))
+        v_i = v(0)
+
+        Y = 10 ** (2.107 + 0.0624 * np.sqrt(rho_i))
+        I_f = 4.07 * (C_D * H * Y) / (rho_i * L_0 * v_i**2 * np.sin(theta))
+
+        if I_f < 1:
+            z_star = - H * (np.log(Y / (rho_0 * v_i**2)) + 1.308 - 0.314 * I_f - 1.303 * np.sqrt(1 - I_f))
+            l = L_0 * np.sin(theta) * np.sqrt(rho_i / (C_D * rho(z_star)))
+
+            L = lambda z: L_0 * np.sqrt(1 + (2 * H / l)**2 * (np.exp((z_star - z) / (2 * H)) - 1) ** 2)
+
+            func = lambda z: np.exp((z_star - z) / H) * L(z)**2
+            integral = lambda z: integrate.quad(func, z, z_star)[0]
+
+            v_z_star = v(z_star)
+            v = lambda z: v_z_star * np.exp(-3 / 4 * (C_D * rho(z_star)) / (rho_i * L_0 ** 3 * np.sin(theta)) * integral(z))
+
+        if v(0) < 15000:
+            return r_list
 
         eta = 3 * 10 ** (-3)
-        E = np.pi / 12 * projectile_density * projectile_diameter ** 3 * (impact_velocity * 1000) ** 2
+        E = np.pi / 12 * rho_i * L_0 ** 3 * v_i ** 2
         E_in_Mt = E * 2.39005736137667E-16
 
         R_f = 0.002 * E ** (1/3)
         R_E = 6378 * 10**3
 
-        h = lambda r,val: (1 - np.cos(r/R_E)) * R_E - val
-        delta = lambda r: np.arccos(h(r,0) / R_f)
+        h = lambda r: (1 - np.cos(r / R_E)) * R_E
+        delta = lambda r: np.arccos(h(r) / R_f)
 
-        f = lambda r: (2 / np.pi) * (delta(r) - (h(r,0) / R_f) * np.sin(delta(r)))
+        f = lambda r: (2 / np.pi) * (delta(r) - ((h(r) / R_f) * np.sin(delta(r))))
         phi = lambda r: (eta * E) / (2 * np.pi * r ** 2)
-        f_times_phi = lambda r,val: f(r) * phi(r) - val
+        f_times_phi = lambda r: f(r) * phi(r)
 
-        # Do poprawy żeby szukało promieni a nie wywalało errory
-        r_max = op.brentq(h, 0.001, np.pi*R_E, args=R_f)
-        r1 = op.brentq(f_times_phi, 0.001, r_max, args=0.13 * 10**6 * E_in_Mt)
-        r2 = op.brentq(f_times_phi, 0.001, r_max, args=0.25 * 10**6 * E_in_Mt)
-        r3 = op.brentq(f_times_phi, 0.001, r_max, args=0.42 * 10**6 * E_in_Mt)
-        #
+        first_dg_burn = 0.13 * 10**6 * (E_in_Mt**(1/6))
+        second_dg_burn = 0.25 * 10**6 * (E_in_Mt**(1/6))
+        third_dg_burn = 0.42 * 10**6 * (E_in_Mt**(1/6))
 
-        return r1, r2, r3
+        r = 0
+        diff = 1
+
+        while h(r) < R_f:
+            r = r + diff
+
+            if f_times_phi(r) < third_dg_burn:
+                r_list.append(r - diff)
+                break
+
+        while h(r) < R_f:
+            r = r + diff
+
+            if f_times_phi(r) < second_dg_burn:
+                r_list.append(r - diff)
+                break
+
+        while h(r) < R_f:
+            r = r + diff
+
+            if f_times_phi(r) < first_dg_burn:
+                r_list.append(r - diff)
+                break
+
+        return r_list[::-1]
 
     def calc_crater_dimensions(
         self,
@@ -332,15 +385,6 @@ class App(customtkinter.CTk):
 ####################################################################
 # Dodaj checki do parametrów czy nie są np prędkość = gyewgfa
 
-    def density_event(self, event=None):
-        density = self.entry_density.get()
-
-        if self.projectile_density:
-            self.projectile_density.pop()
-
-        if density:
-            self.projectile_density.append(float(density))
-
     def diameter_event(self, event=None):
         diameter = self.entry_diameter.get()
 
@@ -349,6 +393,15 @@ class App(customtkinter.CTk):
 
         if diameter:
             self.projectile_diameter.append(float(diameter))
+
+    def density_event(self, event=None):
+        density = self.entry_density.get()
+
+        if self.projectile_density:
+            self.projectile_density.pop()
+
+        if density:
+            self.projectile_density.append(float(density))
 
     def velocity_event(self, event=None):
         velocity = self.entry_velocity.get()
