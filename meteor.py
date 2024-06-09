@@ -11,7 +11,7 @@ from shapely.ops import transform
 customtkinter.set_default_color_theme("blue")
 
 COLORS_THERMAL = ["yellow", "orange", "red"]
-COLORS_CRATER = ["black", "brown", "red"]
+COLORS_CRATER = ["#FFC26F", "#C38154", "#884A39"]
 
 
 class App(customtkinter.CTk):
