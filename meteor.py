@@ -10,7 +10,8 @@ from shapely.ops import transform
 
 customtkinter.set_default_color_theme("blue")
 
-COLORS = ["yellow", "orange", "red"]
+COLORS_THERMAL = ["yellow", "orange", "red"]
+COLORS_CRATER = ["black", "brown", "red"]
 
 
 class App(customtkinter.CTk):
@@ -215,15 +216,15 @@ class App(customtkinter.CTk):
         if new_show_mode == "Wielkość krateru":
             self.map_widget.delete_all_polygon()
 
-            for index, radius_list in enumerate(self.thermal_radius):
-                for radius, color in zip(radius_list, COLORS):
+            for index, radius_list in enumerate(self.crater_radius):
+                for radius, color in zip(radius_list, COLORS_CRATER):
                     self.add_circle(coords[index], radius, color, color)
 
         elif new_show_mode == "Skutki termalne":
             self.map_widget.delete_all_polygon()
 
             for index, radius_list in enumerate(self.thermal_radius):
-                for radius, color in zip(radius_list, COLORS):
+                for radius, color in zip(radius_list, COLORS_THERMAL):
                     self.add_circle(coords[index], radius, color, color)
 
     def on_closing(self, event=0):
@@ -258,16 +259,16 @@ class App(customtkinter.CTk):
             self.crater_radius.append(crater_list)
 
             thermal_list = self.calc_thermal_radiation(
-                projectile_diameter, projectile_density, impact_velocity, impact_angle
+                projectile_diameter, projectile_density, impact_velocity
             )
             self.thermal_radius.append(thermal_list)
 
             if show_mode == "Wielkość krateru":
-                for radius, color in zip(crater_list, COLORS):
+                for radius, color in zip(crater_list, COLORS_CRATER):
                     self.add_circle(coords, radius, color, color)
 
             elif show_mode == "Skutki termalne":
-                for radius, color in zip(thermal_list, COLORS):
+                for radius, color in zip(thermal_list, COLORS_THERMAL):
                     self.add_circle(coords, radius, color, color)
 
     def add_circle(self, coords, radius, fill_color, outline_color):
