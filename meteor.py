@@ -110,6 +110,10 @@ class App(customtkinter.CTk):
         )
         self.show_mode_optionemenu.grid(row=4, column=1, padx=(20, 20), pady=12)
 
+        self.legend = customtkinter.CTkLabel(
+            self.frame_left, text=f"Opażenia 3. stopnia (czerwony)\n Opażenia 2. stopnia (pomarańczowy)\n Opażenia 1. stopnia (żółty)",
+        )
+        self.legend.grid(row=5, column=0, padx=(20,20),pady=10)
         self.map_label = customtkinter.CTkLabel(
             self.frame_left, text="Wygląd:", anchor="w"
         )
@@ -268,8 +272,11 @@ class App(customtkinter.CTk):
                     self.add_circle(coords, radius, color, color)
 
             elif show_mode == "Skutki termalne":
+
                 for radius, color in zip(thermal_list, COLORS_THERMAL):
                     self.add_circle(coords, radius, color, color)
+        
+        self.legend.configure(text=f"Opażenia 3. stopnia (czerwony):{self.thermal_radius[-1][2]/1000 if len(self.thermal_radius)>0 else False} km\n Opażenia 2. stopnia (pomarańczowy): {self.thermal_radius[-1][1]/1000 if len(self.thermal_radius)>0 else False} km\n Opażenia 1. stopnia (żółty): {self.thermal_radius[-1][0]/1000 if len(self.thermal_radius)>0 else False} km")
 
     def add_circle(self, coords, radius, fill_color, outline_color):
         """radius in meters"""
