@@ -379,26 +379,26 @@ class App(customtkinter.CTk):
         r = 0
         diff = 1
 
-        flag_third_dg_burn = True
-        flag_second_dg_burn = True
-        flag_first_dg_burn = True
-
-        while (h(r) < R_f) and (
-            flag_first_dg_burn or flag_second_dg_burn or flag_third_dg_burn
-        ):
+        while h(r) < R_f:
             r = r + diff
 
-            if (f_times_phi(r) < third_dg_burn) and flag_third_dg_burn:
+            if f_times_phi(r) < third_dg_burn:
                 r_list.append(r - diff)
-                flag_third_dg_burn = False
+                break
 
-            if (f_times_phi(r) < second_dg_burn) and flag_second_dg_burn:
-                r_list.append(r - diff)
-                flag_second_dg_burn = False
+        while h(r) < R_f:
+            r = r + diff
 
-            if (f_times_phi(r) < first_dg_burn) and flag_first_dg_burn:
+            if f_times_phi(r) < second_dg_burn:
                 r_list.append(r - diff)
-                flag_first_dg_burn = False
+                break
+
+        while h(r) < R_f:
+            r = r + diff
+
+            if f_times_phi(r) < first_dg_burn:
+                r_list.append(r - diff)
+                break
 
         return r_list[::-1]
 
@@ -421,7 +421,25 @@ class App(customtkinter.CTk):
             ** (1 / 9)
         )
 
-        crater_diameter = 1.25 * earth_level_diameter
+        if earth_level_diameter <= 3200:
+            multiplier = 1.25
+            crater_diameter = multiplier * earth_level_diameter
+            sqrt2 = np.sqrt(2)
+            d_tc = earth_level_diameter / (2 * sqrt2)
+            h_fr = (
+                sqrt2
+                * earth_level_diameter
+                * (1 - multiplier)
+                / 2
+                * (-multiplier - 1)
+                / 2
+            )
+            V_br = 0.032 * crater_diameter**3
+            t_br = 2.8 * V_br * (d_tc + h_fr) / (d_tc * earth_level_diameter**2)
+            depth = d_tc + h_fr - t_br
+        else:
+            crater_diameter = 1.17 * (earth_level_diameter ** (1.13) / 3200 ** (0.13))
+            depth = 0.294 * crater_diameter ** (0.301)
 
         return [crater_diameter, crater_diameter * 0.66, crater_diameter * 0.33]
 
