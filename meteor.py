@@ -56,6 +56,7 @@ class App(customtkinter.CTk):
         # ============ frame_left ============
 
         self.frame_left.grid_rowconfigure(5, weight=1)
+        self.frame_left.grid_rowconfigure(9, weight=1)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Średnica obiektu:", anchor="w"
@@ -110,40 +111,81 @@ class App(customtkinter.CTk):
         )
         self.show_mode_optionemenu.grid(row=4, column=1, padx=(20, 20), pady=12)
 
-        self.legend = customtkinter.CTkLabel(
-            self.frame_left, text=f"Opażenia 3. stopnia (czerwony)\n Opażenia 2. stopnia (pomarańczowy)\n Opażenia 1. stopnia (żółty)",
+        self.legend_1a = customtkinter.CTkLabel(
+            self.frame_left, text=f"dodaj legende",
         )
-        self.legend.grid(row=5, column=0, padx=(20,20),pady=10)
+        self.legend_1a.grid(row=6, column=0, columnspan=2, padx=(0, 55), pady=1)
+
+        self.legend_1b = customtkinter.CTkLabel(
+            self.frame_left, text=f"dodaj legende",
+        )
+        self.legend_1b.grid(row=7, column=0, columnspan=2, padx=(0, 55), pady=1)
+
+        self.legend_1c = customtkinter.CTkLabel(
+            self.frame_left, text=f"dodaj legende",
+        )
+        self.legend_1c.grid(row=8, column=0, columnspan=2, padx=(0, 55), pady=1)
+
+        self.legend_2a = customtkinter.CTkLabel(
+            self.frame_left, text="",
+        )
+        self.legend_2a.grid(row=6, column=1, padx=(20, 20), pady=1)
+
+        self.legend_2b = customtkinter.CTkLabel(
+            self.frame_left, text="",
+        )
+        self.legend_2b.grid(row=7, column=1, padx=(20, 20), pady=1)
+
+        self.legend_2c = customtkinter.CTkLabel(
+            self.frame_left, text="",
+        )
+        self.legend_2c.grid(row=8, column=1, padx=(20, 20), pady=1)
+
+        self.legend_3a = customtkinter.CTkLabel(
+            self.frame_left, text=f"∎", text_color="#884A39", anchor="w"
+        )
+        self.legend_3a.grid(row=6, column=0, padx=(0, 15), pady=1)
+
+        self.legend_3b = customtkinter.CTkLabel(
+            self.frame_left, text=f"∎", text_color="#C38154", anchor="w"
+        )
+        self.legend_3b.grid(row=7, column=0, padx=(0, 15), pady=1)
+
+        self.legend_3c = customtkinter.CTkLabel(
+            self.frame_left, text=f"∎", text_color="#FFC26F", anchor="w"
+        )
+        self.legend_3c.grid(row=8, column=0, padx=(0, 15), pady=1)
+
         self.map_label = customtkinter.CTkLabel(
             self.frame_left, text="Wygląd:", anchor="w"
         )
-        self.map_label.grid(row=6, column=0, padx=(20, 0), pady=12)
+        self.map_label.grid(row=10, column=0, padx=(20, 0), pady=12)
         self.map_option_menu = customtkinter.CTkOptionMenu(
             self.frame_left,
             values=["OpenStreetMap", "Google normalny", "Google satelitarny"],
             command=self.change_map,
         )
-        self.map_option_menu.grid(row=6, column=1, padx=(20, 20), pady=12)
+        self.map_option_menu.grid(row=10, column=1, padx=(20, 20), pady=12)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Tryb:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=7, column=0, padx=(20, 0), pady=12)
+        self.appearance_mode_label.grid(row=11, column=0, padx=(20, 0), pady=12)
         self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(
             self.frame_left,
             values=["Jasny", "Ciemny", "Systemowy"],
             command=self.change_appearance_mode,
         )
-        self.appearance_mode_optionemenu.grid(row=7, column=1, padx=(20, 20), pady=12)
+        self.appearance_mode_optionemenu.grid(row=11, column=1, padx=(20, 20), pady=12)
 
         # ============ frame_right ============
 
-        self.frame_right.grid_rowconfigure(1, weight=1)
-        self.frame_right.grid_rowconfigure(0, weight=0)
         self.frame_right.grid_columnconfigure(0, weight=3)
         self.frame_right.grid_columnconfigure(1, weight=0)
         self.frame_right.grid_columnconfigure(2, weight=1)
         self.frame_right.grid_columnconfigure(3, weight=0)
+        self.frame_right.grid_rowconfigure(1, weight=1)
+        self.frame_right.grid_rowconfigure(0, weight=0)
 
         self.map_widget = TkinterMapView(self.frame_right, corner_radius=0)
         self.map_widget.grid(
@@ -220,12 +262,40 @@ class App(customtkinter.CTk):
         if new_show_mode == "Wielkość krateru":
             self.map_widget.delete_all_polygon()
 
+            self.legend_1a.configure(text="dodaj legende")
+            self.legend_1b.configure(text="dodaj legende")
+            self.legend_1c.configure(text="dodaj legende")
+            self.legend_2a.configure(text="")
+            self.legend_2b.configure(text="")
+            self.legend_2c.configure(text="")
+
+            self.legend_3a.configure(text_color="#884A39")
+            self.legend_3b.configure(text_color="#C38154")
+            self.legend_3c.configure(text_color="#FFC26F")
+
             for index, radius_list in enumerate(self.crater_radius):
                 for radius, color in zip(radius_list, COLORS_CRATER):
                     self.add_circle(coords[index], radius, color, color)
 
         elif new_show_mode == "Skutki termalne":
             self.map_widget.delete_all_polygon()
+            self.legend_1a.configure(text=f"Opażenia 3. stopnia:")
+            self.legend_1b.configure(text=f"Opażenia 2. stopnia:")
+            self.legend_1c.configure(text=f"Opażenia 1. stopnia:")
+
+            self.legend_3a.configure(text_color="red")
+            self.legend_3b.configure(text_color="orange")
+            self.legend_3c.configure(text_color="yellow")
+
+            if self.thermal_radius:
+                r1, r2, r3 = self.thermal_radius[-1]
+                first_dg_radius = round(r1 / 1000, 2)
+                second_dg_radius = round(r2 / 1000, 2)
+                third_dg_radius = round(r3 / 1000, 2)
+
+                self.legend_2a.configure(text=f"{third_dg_radius} km")
+                self.legend_2b.configure(text=f"{second_dg_radius} km")
+                self.legend_2c.configure(text=f"{first_dg_radius} km")
 
             for index, radius_list in enumerate(self.thermal_radius):
                 for radius, color in zip(radius_list, COLORS_THERMAL):
@@ -268,15 +338,42 @@ class App(customtkinter.CTk):
             self.thermal_radius.append(thermal_list)
 
             if show_mode == "Wielkość krateru":
+                self.legend_1a.configure(text="dodaj legende")
+                self.legend_1b.configure(text="dodaj legende")
+                self.legend_1c.configure(text="dodaj legende")
+                self.legend_2a.configure(text="")
+                self.legend_2b.configure(text="")
+                self.legend_2c.configure(text="")
+
+                self.legend_3a.configure(text_color="#884A39")
+                self.legend_3b.configure(text_color="#C38154")
+                self.legend_3c.configure(text_color="#FFC26F")
+
                 for radius, color in zip(crater_list, COLORS_CRATER):
                     self.add_circle(coords, radius, color, color)
 
             elif show_mode == "Skutki termalne":
+                self.map_widget.delete_all_polygon()
+                self.legend_1a.configure(text=f"Opażenia 3. stopnia:")
+                self.legend_1b.configure(text=f"Opażenia 2. stopnia:")
+                self.legend_1c.configure(text=f"Opażenia 1. stopnia:")
+
+                self.legend_3a.configure(text_color="red")
+                self.legend_3b.configure(text_color="orange")
+                self.legend_3c.configure(text_color="yellow")
+
+                if thermal_list:
+                    r1, r2, r3 = thermal_list
+                    first_dg_radius = round(r1 / 1000)
+                    second_dg_radius = round(r2 / 1000)
+                    third_dg_radius = round(r3 / 1000)
+
+                    self.legend_2a.configure(text=f"{third_dg_radius} km")
+                    self.legend_2b.configure(text=f"{second_dg_radius} km")
+                    self.legend_2c.configure(text=f"{first_dg_radius} km")
 
                 for radius, color in zip(thermal_list, COLORS_THERMAL):
                     self.add_circle(coords, radius, color, color)
-        
-        self.legend.configure(text=f"Opażenia 3. stopnia (czerwony):{self.thermal_radius[-1][2]/1000 if len(self.thermal_radius)>0 else False} km\n Opażenia 2. stopnia (pomarańczowy): {self.thermal_radius[-1][1]/1000 if len(self.thermal_radius)>0 else False} km\n Opażenia 1. stopnia (żółty): {self.thermal_radius[-1][0]/1000 if len(self.thermal_radius)>0 else False} km")
 
     def add_circle(self, coords, radius, fill_color, outline_color):
         """radius in meters"""
@@ -329,8 +426,7 @@ class App(customtkinter.CTk):
                 1 + (2 * H / l) ** 2 * (np.exp((z_star - z) / (2 * H)) - 1) ** 2
             )
 
-            func = lambda z: np.exp((z_star - z) / H) * L(z) ** 2
-            integral = lambda z: integrate.quad(func, z, z_star)[0]
+            integral_0 = (H ** 3 * L_0 ** 2) / (3 * l ** 2) * (3 * (4 + (l / H) ** 2) * np.exp(z_star / H) + 6 * np.exp(2 * z_star / H) - 16 * np.exp(3 * z_star / (2 * H)) - 3 * (l / H) ** 2 - 2)
 
             v_z_star = v(z_star)
             v = lambda z: v_z_star * np.exp(
@@ -338,7 +434,7 @@ class App(customtkinter.CTk):
                 / 4
                 * (C_D * rho(z_star))
                 / (rho_i * L_0**3 * float(np.sin(theta)))
-                * integral(z)
+                * integral_0
             )
 
         return v(0)
