@@ -38,6 +38,7 @@ class App(customtkinter.CTk):
         self.coords = []
         self.thermal_radius = []
         self.crater_radius = []
+        self.crater_depth = []
 
         # ============ create two CTkFrames ============
 
@@ -112,17 +113,17 @@ class App(customtkinter.CTk):
         self.show_mode_optionemenu.grid(row=4, column=1, padx=(20, 20), pady=12)
 
         self.legend_1a = customtkinter.CTkLabel(
-            self.frame_left, text=f"dodaj legende",
+            self.frame_left, text=f"Głębokość:",
         )
         self.legend_1a.grid(row=6, column=0, columnspan=2, padx=(0, 55), pady=1)
 
         self.legend_1b = customtkinter.CTkLabel(
-            self.frame_left, text=f"dodaj legende",
+            self.frame_left, text=f"Głębokość:",
         )
         self.legend_1b.grid(row=7, column=0, columnspan=2, padx=(0, 55), pady=1)
 
         self.legend_1c = customtkinter.CTkLabel(
-            self.frame_left, text=f"dodaj legende",
+            self.frame_left, text=f"Głębokość:",
         )
         self.legend_1c.grid(row=8, column=0, columnspan=2, padx=(0, 55), pady=1)
 
@@ -262,16 +263,19 @@ class App(customtkinter.CTk):
         if new_show_mode == "Wielkość krateru":
             self.map_widget.delete_all_polygon()
 
-            self.legend_1a.configure(text="dodaj legende")
-            self.legend_1b.configure(text="dodaj legende")
-            self.legend_1c.configure(text="dodaj legende")
-            self.legend_2a.configure(text="")
-            self.legend_2b.configure(text="")
-            self.legend_2c.configure(text="")
-
+            self.legend_1a.configure(text="Głębokość:")
+            self.legend_1b.configure(text="Głębokość:")
+            self.legend_1c.configure(text="Głębokość:")
+            
             self.legend_3a.configure(text_color="#884A39")
             self.legend_3b.configure(text_color="#C38154")
             self.legend_3c.configure(text_color="#FFC26F")
+            
+            if self.crater_radius:
+                max_depth, two_thirds, one_third  = self.crater_depth[0]
+                self.legend_2a.configure(text=f"od {max_depth} m do {two_thirds} m")
+                self.legend_2b.configure(text=f"od {two_thirds} m do {one_third} m")
+                self.legend_2c.configure(text=f"od {one_third} m do 0 m")
 
             for index, radius_list in enumerate(self.crater_radius):
                 for radius, color in zip(radius_list, COLORS_CRATER):
@@ -327,10 +331,12 @@ class App(customtkinter.CTk):
                 projectile_diameter, projectile_density, velocity, impact_angle
             )
 
-            crater_list = self.calc_crater_dimensions(
+            crater_list, crater_depths = self.calc_crater_dimensions(
                 projectile_diameter, projectile_density, impact_velocity, impact_angle
-            )
+            ) 
+            
             self.crater_radius.append(crater_list)
+            self.crater_radius[0] = crater_depths
 
             thermal_list = self.calc_thermal_radiation(
                 projectile_diameter, projectile_density, impact_velocity
@@ -338,12 +344,14 @@ class App(customtkinter.CTk):
             self.thermal_radius.append(thermal_list)
 
             if show_mode == "Wielkość krateru":
-                self.legend_1a.configure(text="dodaj legende")
-                self.legend_1b.configure(text="dodaj legende")
-                self.legend_1c.configure(text="dodaj legende")
-                self.legend_2a.configure(text="")
-                self.legend_2b.configure(text="")
-                self.legend_2c.configure(text="")
+                self.legend_1a.configure(text="Głębokość:")
+                self.legend_1b.configure(text="Głębokość:")
+                self.legend_1c.configure(text="Głębokość:")
+                
+                max_depth, two_thirds, one_third  = crater_depths
+                self.legend_2a.configure(text=f"od {max_depth} m do {two_thirds} m")
+                self.legend_2b.configure(text=f"od {two_thirds} m do {one_third} m")
+                self.legend_2c.configure(text=f"od {one_third} m do 0 m")
 
                 self.legend_3a.configure(text_color="#884A39")
                 self.legend_3b.configure(text_color="#C38154")
@@ -508,6 +516,9 @@ class App(customtkinter.CTk):
         planet_density = 5500
         planet_gravity = 9.81
         C = 1.161
+        
+        crater_radius = []
+        crater_depths = []
 
         earth_level_diameter = (
             C
@@ -516,6 +527,8 @@ class App(customtkinter.CTk):
             * (projectile_diameter**7 * impact_velocity**4 * planet_gravity ** (-2))
             ** (1 / 9)
         )
+        
+        depth = lambda c, M : M * (1 - c) * (c - 1)
 
         if earth_level_diameter <= 3200:
             multiplier = 1.25
@@ -532,12 +545,24 @@ class App(customtkinter.CTk):
             )
             V_br = 0.032 * crater_diameter**3
             t_br = 2.8 * V_br * (d_tc + h_fr) / (d_tc * earth_level_diameter**2)
-            depth = d_tc + h_fr - t_br
+            
+            max_depth = d_tc + h_fr - t_br
         else:
             crater_diameter = 1.17 * (earth_level_diameter ** (1.13) / 3200 ** (0.13))
-            depth = 0.294 * crater_diameter ** (0.301)
+            max_depth = 0.294 * crater_diameter ** (0.301)
+        
+        crater_radius.append((radius := crater_diameter / 2))
+        crater_radius.append(radius * 0.66)
+        crater_radius.append(radius * 0.33)
+        
+        two_thirds = depth(0.66, max_depth)
+        one_third = depth(0.66, max_depth)
+        
+        crater_depths.append(round(one_third, 2))
+        crater_depths.append(round(two_thirds, 2))
+        crater_depths.append(round(max_depth, 2))
 
-        return [crater_diameter, crater_diameter * 0.66, crater_diameter * 0.33]
+        return crater_radius, crater_depths
 
     ####################################################################
     # Dodaj checki do parametrów czy nie są np prędkość = gyewgfa
