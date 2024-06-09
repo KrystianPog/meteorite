@@ -14,7 +14,6 @@ COLORS = ["yellow", "orange", "red"]
 
 
 class App(customtkinter.CTk):
-
     APP_NAME = "Meteor"
     WIDTH = 800
     HEIGHT = 500
@@ -32,7 +31,7 @@ class App(customtkinter.CTk):
 
         self.projectile_diameter = []
         self.projectile_density = []
-        self.impact_velocity = []
+        self.velocity = []
         self.impact_angle = []
 
         self.coords = []
@@ -80,7 +79,7 @@ class App(customtkinter.CTk):
         self.entry_density.bind("<Leave>", self.density_event)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
-            self.frame_left, text="Prędkość uderzenia:", anchor="w"
+            self.frame_left, text="Prędkość wejścia:", anchor="w"
         )
         self.appearance_mode_label.grid(row=2, column=0, padx=(20, 0), pady=5)
         self.entry_velocity = customtkinter.CTkEntry(
@@ -239,16 +238,19 @@ class App(customtkinter.CTk):
         if (
             self.projectile_density
             and self.projectile_diameter
-            and self.impact_velocity
+            and self.velocity
             and self.impact_angle
         ):
-
             projectile_diameter = self.projectile_diameter[0]
             projectile_density = self.projectile_density[0]
-            impact_velocity = self.impact_velocity[0]
+            velocity = self.velocity[0]
             impact_angle = self.impact_angle[0]
 
             self.coords.append(coords)
+
+            impact_velocity = self.calc_impact_velocity(
+                projectile_diameter, projectile_density, velocity, impact_angle
+            )
 
             crater_list = self.calc_crater_dimensions(
                 projectile_diameter, projectile_density, impact_velocity, impact_angle
@@ -259,9 +261,6 @@ class App(customtkinter.CTk):
                 projectile_diameter, projectile_density, impact_velocity, impact_angle
             )
             self.thermal_radius.append(thermal_list)
-
-            print(self.crater_radius)
-            print(self.thermal_radius)
 
             if show_mode == "Wielkość krateru":
                 for radius, color in zip(crater_list, COLORS):
@@ -287,17 +286,12 @@ class App(customtkinter.CTk):
             circle, fill_color=fill_color, outline_color=outline_color
         )
 
-    def calc_thermal_radiation(
-        self,
-        projectile_diameter,
-        projectile_density,
-        impact_velocity,
-        impact_angle,
+    def calc_impact_velocity(
+        self, projectile_diameter, projectile_density, velocity, impact_angle
     ):
-        r_list = []
         L_0 = projectile_diameter
         rho_i = projectile_density
-        v_0 = impact_velocity * 1000
+        v_0 = velocity * 1000
         theta = impact_angle * (np.pi / 180)
 
         H = 8000
@@ -339,11 +333,23 @@ class App(customtkinter.CTk):
                 * integral(z)
             )
 
-        if v(0) < 15000:
+        return v(0)
+
+    def calc_thermal_radiation(
+        self,
+        projectile_diameter,
+        projectile_density,
+        impact_velocity,
+    ):
+        r_list = []
+        L_0 = projectile_diameter
+        rho_i = projectile_density
+
+        if impact_velocity < 15000:
             return r_list
 
         eta = 3 * 10 ** (-3)
-        E = np.pi / 12 * rho_i * L_0**3 * v_i**2
+        E = np.pi / 12 * rho_i * L_0**3 * impact_velocity**2
         E_in_Mt = E * 2.39005736137667e-16
 
         R_f = 0.002 * E ** (1 / 3)
@@ -435,11 +441,11 @@ class App(customtkinter.CTk):
     def velocity_event(self, event=None):
         velocity = self.entry_velocity.get()
 
-        if self.impact_velocity:
-            self.impact_velocity.pop()
+        if self.velocity:
+            self.velocity.pop()
 
         if velocity:
-            self.impact_velocity.append(float(velocity))
+            self.velocity.append(float(velocity))
 
     def angle_event(self, event=None):
         angle = self.entry_angle.get()
