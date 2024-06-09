@@ -128,19 +128,19 @@ class App(customtkinter.CTk):
         self.legend_1c.grid(row=8, column=0, columnspan=2, padx=(0, 55), pady=1)
 
         self.legend_2a = customtkinter.CTkLabel(
-            self.frame_left, text="",
+            self.frame_left, text="", anchor="e"
         )
-        self.legend_2a.grid(row=6, column=1, padx=(20, 20), pady=1)
+        self.legend_2a.grid(row=6, column=1, padx=(20, 0), pady=1)
 
         self.legend_2b = customtkinter.CTkLabel(
-            self.frame_left, text="",
+            self.frame_left, text="", anchor="e"
         )
-        self.legend_2b.grid(row=7, column=1, padx=(20, 20), pady=1)
+        self.legend_2b.grid(row=7, column=1, padx=(20, 0), pady=1)
 
         self.legend_2c = customtkinter.CTkLabel(
-            self.frame_left, text="",
+            self.frame_left, text="", anchor="e"
         )
-        self.legend_2c.grid(row=8, column=1, padx=(20, 20), pady=1)
+        self.legend_2c.grid(row=8, column=1, padx=(20, 0), pady=1)
 
         self.legend_3a = customtkinter.CTkLabel(
             self.frame_left, text=f"∎", text_color="#884A39", anchor="w"
@@ -283,9 +283,9 @@ class App(customtkinter.CTk):
 
         elif new_show_mode == "Skutki termalne":
             self.map_widget.delete_all_polygon()
-            self.legend_1a.configure(text=f"Opażenia 3. stopnia:")
-            self.legend_1b.configure(text=f"Opażenia 2. stopnia:")
-            self.legend_1c.configure(text=f"Opażenia 1. stopnia:")
+            self.legend_1a.configure(text=f"Oparzenia 3. stopnia:")
+            self.legend_1b.configure(text=f"Oparzenia 2. stopnia:")
+            self.legend_1c.configure(text=f"Oparzenia 1. stopnia:")
 
             self.legend_3a.configure(text_color="red")
             self.legend_3b.configure(text_color="orange")
@@ -362,9 +362,9 @@ class App(customtkinter.CTk):
 
             elif show_mode == "Skutki termalne":
                 self.map_widget.delete_all_polygon()
-                self.legend_1a.configure(text=f"Opażenia 3. stopnia:")
-                self.legend_1b.configure(text=f"Opażenia 2. stopnia:")
-                self.legend_1c.configure(text=f"Opażenia 1. stopnia:")
+                self.legend_1a.configure(text=f"Oparzenia 3. stopnia:")
+                self.legend_1b.configure(text=f"Oparzenia 2. stopnia:")
+                self.legend_1c.configure(text=f"Oparzenia 1. stopnia:")
 
                 self.legend_3a.configure(text_color="red")
                 self.legend_3b.configure(text_color="orange")
@@ -556,11 +556,15 @@ class App(customtkinter.CTk):
         crater_radius.append(radius * 0.33)
         
         two_thirds = depth(0.66, max_depth)
-        one_third = depth(0.66, max_depth)
+        one_third = depth(0.33, max_depth)
         
         crater_depths.append(round(max_depth, 2))
         crater_depths.append(-round(two_thirds, 2))
-        crater_depths.append(-round(one_third, 2))   
+        crater_depths.append(-round(one_third, 2))
+        
+        print(max_depth)
+        print(two_thirds)
+        print(one_third)  
 
         return crater_radius, crater_depths
 
