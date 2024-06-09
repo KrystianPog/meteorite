@@ -558,9 +558,9 @@ class App(customtkinter.CTk):
         two_thirds = depth(0.66, max_depth)
         one_third = depth(0.66, max_depth)
         
-        crater_depths.append(round(one_third, 2))
-        crater_depths.append(round(two_thirds, 2))
         crater_depths.append(round(max_depth, 2))
+        crater_depths.append(-round(two_thirds, 2))
+        crater_depths.append(-round(one_third, 2))   
 
         return crater_radius, crater_depths
 
