@@ -235,7 +235,12 @@ class App(customtkinter.CTk):
         self.coords.clear()
         self.crater_radius.clear()
         self.thermal_radius.clear()
+        self.crater_depth.clear()
         self.map_widget.delete_all_polygon()
+
+        self.legend_2a.configure(text=f"")
+        self.legend_2b.configure(text=f"")
+        self.legend_2c.configure(text=f"")
 
     def change_appearance_mode(self, new_appearance_mode: str):
         translations = {"Jasny": "Light", "Ciemny": "Dark", "Systemowy": "System"}
@@ -271,8 +276,8 @@ class App(customtkinter.CTk):
             self.legend_3b.configure(text_color="#C38154")
             self.legend_3c.configure(text_color="#FFC26F")
             
-            if self.crater_radius:
-                max_depth, two_thirds, one_third  = self.crater_depth[0]
+            if self.crater_depth:
+                max_depth, two_thirds, one_third  = self.crater_depth[-1]
                 self.legend_2a.configure(text=f"od {max_depth} m do {two_thirds} m")
                 self.legend_2b.configure(text=f"od {two_thirds} m do {one_third} m")
                 self.legend_2c.configure(text=f"od {one_third} m do 0 m")
@@ -300,6 +305,11 @@ class App(customtkinter.CTk):
                 self.legend_2a.configure(text=f"{third_dg_radius} km")
                 self.legend_2b.configure(text=f"{second_dg_radius} km")
                 self.legend_2c.configure(text=f"{first_dg_radius} km")
+
+            else:
+                self.legend_2a.configure(text=f"")
+                self.legend_2b.configure(text=f"")
+                self.legend_2c.configure(text=f"")
 
             for index, radius_list in enumerate(self.thermal_radius):
                 for radius, color in zip(radius_list, COLORS_THERMAL):
@@ -336,7 +346,7 @@ class App(customtkinter.CTk):
             ) 
             
             self.crater_radius.append(crater_list)
-            self.crater_radius[0] = crater_depths
+            self.crater_depth.append(crater_depths)
 
             thermal_list = self.calc_thermal_radiation(
                 projectile_diameter, projectile_density, impact_velocity
@@ -379,6 +389,11 @@ class App(customtkinter.CTk):
                     self.legend_2a.configure(text=f"{third_dg_radius} km")
                     self.legend_2b.configure(text=f"{second_dg_radius} km")
                     self.legend_2c.configure(text=f"{first_dg_radius} km")
+
+                else:
+                    self.legend_2a.configure(text=f"")
+                    self.legend_2b.configure(text=f"")
+                    self.legend_2c.configure(text=f"")
 
                 for radius, color in zip(thermal_list, COLORS_THERMAL):
                     self.add_circle(coords, radius, color, color)
@@ -561,10 +576,6 @@ class App(customtkinter.CTk):
         crater_depths.append(round(max_depth, 2))
         crater_depths.append(-round(two_thirds, 2))
         crater_depths.append(-round(one_third, 2))
-        
-        print(max_depth)
-        print(two_thirds)
-        print(one_third)  
 
         return crater_radius, crater_depths
 
