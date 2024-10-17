@@ -1,6 +1,4 @@
 import numpy as np
-import scipy.integrate as integrate
-
 import customtkinter
 from tkintermapview import TkinterMapView
 
@@ -8,16 +6,16 @@ from pyproj import CRS, Transformer
 from shapely.geometry import Point
 from shapely.ops import transform
 
-customtkinter.set_default_color_theme("blue")
 
-COLORS_THERMAL = ["yellow", "orange", "red"]
-COLORS_CRATER = ["#FFC26F", "#C38154", "#884A39"]
+customtkinter.set_default_color_theme("blue")
 
 
 class App(customtkinter.CTk):
     APP_NAME = "Meteor"
     WIDTH = 800
     HEIGHT = 500
+    COLORS_THERMAL = ["yellow", "orange", "red"]
+    COLORS_CRATER = ["#FFC26F", "#C38154", "#884A39"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -112,50 +110,50 @@ class App(customtkinter.CTk):
         )
         self.show_mode_optionemenu.grid(row=4, column=1, padx=(20, 20), pady=12)
 
-        self.legend_1a = customtkinter.CTkLabel(
+        self.legend_color1 = customtkinter.CTkLabel(
+            self.frame_left, text=f"∎", text_color=App.COLORS_CRATER[2], anchor="w"
+        )
+        self.legend_color1.grid(row=6, column=0, padx=(0, 20), pady=(0, 2))
+
+        self.legend_color2 = customtkinter.CTkLabel(
+            self.frame_left, text=f"∎", text_color=App.COLORS_CRATER[1], anchor="w"
+        )
+        self.legend_color2.grid(row=7, column=0, padx=(0, 20), pady=(0, 2))
+
+        self.legend_color3 = customtkinter.CTkLabel(
+            self.frame_left, text=f"∎", text_color=App.COLORS_CRATER[0], anchor="w"
+        )
+        self.legend_color3.grid(row=8, column=0, padx=(0, 20), pady=(0, 2))
+
+        self.legend_text1 = customtkinter.CTkLabel(
             self.frame_left, text=f"Głębokość:",
         )
-        self.legend_1a.grid(row=6, column=0, columnspan=2, padx=(0, 55), pady=1)
+        self.legend_text1.grid(row=6, column=0, columnspan=2, padx=(0, 55), pady=1)
 
-        self.legend_1b = customtkinter.CTkLabel(
+        self.legend_text2 = customtkinter.CTkLabel(
             self.frame_left, text=f"Głębokość:",
         )
-        self.legend_1b.grid(row=7, column=0, columnspan=2, padx=(0, 55), pady=1)
+        self.legend_text2.grid(row=7, column=0, columnspan=2, padx=(0, 55), pady=1)
 
-        self.legend_1c = customtkinter.CTkLabel(
+        self.legend_text3 = customtkinter.CTkLabel(
             self.frame_left, text=f"Głębokość:",
         )
-        self.legend_1c.grid(row=8, column=0, columnspan=2, padx=(0, 55), pady=1)
+        self.legend_text3.grid(row=8, column=0, columnspan=2, padx=(0, 55), pady=1)
 
-        self.legend_2a = customtkinter.CTkLabel(
+        self.legend_value1 = customtkinter.CTkLabel(
             self.frame_left, text="", anchor="e"
         )
-        self.legend_2a.grid(row=6, column=1, padx=(20, 0), pady=1)
+        self.legend_value1.grid(row=6, column=1, padx=(20, 0), pady=1)
 
-        self.legend_2b = customtkinter.CTkLabel(
+        self.legend_value2 = customtkinter.CTkLabel(
             self.frame_left, text="", anchor="e"
         )
-        self.legend_2b.grid(row=7, column=1, padx=(20, 0), pady=1)
+        self.legend_value2.grid(row=7, column=1, padx=(20, 0), pady=1)
 
-        self.legend_2c = customtkinter.CTkLabel(
+        self.legend_value3 = customtkinter.CTkLabel(
             self.frame_left, text="", anchor="e"
         )
-        self.legend_2c.grid(row=8, column=1, padx=(20, 0), pady=1)
-
-        self.legend_3a = customtkinter.CTkLabel(
-            self.frame_left, text=f"∎", text_color="#884A39", anchor="w"
-        )
-        self.legend_3a.grid(row=6, column=0, padx=(0, 15), pady=1)
-
-        self.legend_3b = customtkinter.CTkLabel(
-            self.frame_left, text=f"∎", text_color="#C38154", anchor="w"
-        )
-        self.legend_3b.grid(row=7, column=0, padx=(0, 15), pady=1)
-
-        self.legend_3c = customtkinter.CTkLabel(
-            self.frame_left, text=f"∎", text_color="#FFC26F", anchor="w"
-        )
-        self.legend_3c.grid(row=8, column=0, padx=(0, 15), pady=1)
+        self.legend_value3.grid(row=8, column=1, padx=(20, 0), pady=1)
 
         self.map_label = customtkinter.CTkLabel(
             self.frame_left, text="Wygląd:", anchor="w"
@@ -233,14 +231,13 @@ class App(customtkinter.CTk):
 
     def clear_event(self, event=None):
         self.coords.clear()
+
         self.crater_radius.clear()
         self.thermal_radius.clear()
         self.crater_depth.clear()
-        self.map_widget.delete_all_polygon()
 
-        self.legend_2a.configure(text=f"")
-        self.legend_2b.configure(text=f"")
-        self.legend_2c.configure(text=f"")
+        self.map_widget.delete_all_polygon()
+        self.clear_legend_values()
 
     def change_appearance_mode(self, new_appearance_mode: str):
         translations = {"Jasny": "Light", "Ciemny": "Dark", "Systemowy": "System"}
@@ -264,37 +261,45 @@ class App(customtkinter.CTk):
 
     def change_show_mode(self, new_show_mode: str):
         coords = self.coords
+        self.map_widget.delete_all_polygon()
+        self.change_legend(new_show_mode)
 
         if new_show_mode == "Wielkość krateru":
-            self.map_widget.delete_all_polygon()
-
-            self.legend_1a.configure(text="Głębokość:")
-            self.legend_1b.configure(text="Głębokość:")
-            self.legend_1c.configure(text="Głębokość:")
-            
-            self.legend_3a.configure(text_color="#884A39")
-            self.legend_3b.configure(text_color="#C38154")
-            self.legend_3c.configure(text_color="#FFC26F")
-            
-            if self.crater_depth:
-                max_depth, two_thirds, one_third  = self.crater_depth[-1]
-                self.legend_2a.configure(text=f"od {max_depth} m do {two_thirds} m")
-                self.legend_2b.configure(text=f"od {two_thirds} m do {one_third} m")
-                self.legend_2c.configure(text=f"od {one_third} m do 0 m")
-
             for index, radius_list in enumerate(self.crater_radius):
-                for radius, color in zip(radius_list, COLORS_CRATER):
+                for radius, color in zip(radius_list, App.COLORS_CRATER):
                     self.add_circle(coords[index], radius, color, color)
 
         elif new_show_mode == "Skutki termalne":
-            self.map_widget.delete_all_polygon()
-            self.legend_1a.configure(text=f"Oparzenia 3. stopnia:")
-            self.legend_1b.configure(text=f"Oparzenia 2. stopnia:")
-            self.legend_1c.configure(text=f"Oparzenia 1. stopnia:")
+            for index, radius_list in enumerate(self.thermal_radius):
+                for radius, color in zip(radius_list, App.COLORS_THERMAL):
+                    self.add_circle(coords[index], radius, color, color)
 
-            self.legend_3a.configure(text_color="red")
-            self.legend_3b.configure(text_color="orange")
-            self.legend_3c.configure(text_color="yellow")
+    def change_legend(self, new_show_mode):
+        self.clear_legend_values()
+
+        if new_show_mode == "Wielkość krateru":
+            self.legend_color1.configure(text_color=App.COLORS_CRATER[2])
+            self.legend_color2.configure(text_color=App.COLORS_CRATER[1])
+            self.legend_color3.configure(text_color=App.COLORS_CRATER[0])
+
+            self.legend_text1.configure(text="Głębokość:")
+            self.legend_text2.configure(text="Głębokość:")
+            self.legend_text3.configure(text="Głębokość:")
+            
+            if self.crater_depth:
+                max_depth, two_thirds, one_third  = self.crater_depth[-1]
+                self.legend_value1.configure(text=f"od {max_depth} m do {two_thirds} m")
+                self.legend_value2.configure(text=f"od {two_thirds} m do {one_third} m")
+                self.legend_value3.configure(text=f"od {one_third} m do 0 m")
+
+        elif new_show_mode == "Skutki termalne":
+            self.legend_color1.configure(text_color=App.COLORS_THERMAL[2])
+            self.legend_color2.configure(text_color=App.COLORS_THERMAL[1])
+            self.legend_color3.configure(text_color=App.COLORS_THERMAL[0])
+
+            self.legend_text1.configure(text=f"Oparzenia 3. stopnia:")
+            self.legend_text2.configure(text=f"Oparzenia 2. stopnia:")
+            self.legend_text3.configure(text=f"Oparzenia 1. stopnia:")
 
             if self.thermal_radius:
                 r1, r2, r3 = self.thermal_radius[-1]
@@ -302,18 +307,14 @@ class App(customtkinter.CTk):
                 second_dg_radius = round(r2 / 1000, 2)
                 third_dg_radius = round(r3 / 1000, 2)
 
-                self.legend_2a.configure(text=f"{third_dg_radius} km")
-                self.legend_2b.configure(text=f"{second_dg_radius} km")
-                self.legend_2c.configure(text=f"{first_dg_radius} km")
+                self.legend_value1.configure(text=f"{third_dg_radius} km")
+                self.legend_value2.configure(text=f"{second_dg_radius} km")
+                self.legend_value3.configure(text=f"{first_dg_radius} km")
 
-            else:
-                self.legend_2a.configure(text=f"")
-                self.legend_2b.configure(text=f"")
-                self.legend_2c.configure(text=f"")
-
-            for index, radius_list in enumerate(self.thermal_radius):
-                for radius, color in zip(radius_list, COLORS_THERMAL):
-                    self.add_circle(coords[index], radius, color, color)
+    def clear_legend_values(self):
+        self.legend_value1.configure(text=f"")
+        self.legend_value2.configure(text=f"")
+        self.legend_value3.configure(text=f"")
 
     def on_closing(self, event=0):
         self.destroy()
@@ -351,51 +352,17 @@ class App(customtkinter.CTk):
             thermal_list = self.calc_thermal_radiation(
                 projectile_diameter, projectile_density, impact_velocity
             )
-            self.thermal_radius.append(thermal_list)
+            if thermal_list:
+                self.thermal_radius.append(thermal_list)
+
+            self.change_legend(show_mode)
 
             if show_mode == "Wielkość krateru":
-                self.legend_1a.configure(text="Głębokość:")
-                self.legend_1b.configure(text="Głębokość:")
-                self.legend_1c.configure(text="Głębokość:")
-                
-                max_depth, two_thirds, one_third  = crater_depths
-                self.legend_2a.configure(text=f"od {max_depth} m do {two_thirds} m")
-                self.legend_2b.configure(text=f"od {two_thirds} m do {one_third} m")
-                self.legend_2c.configure(text=f"od {one_third} m do 0 m")
-
-                self.legend_3a.configure(text_color="#884A39")
-                self.legend_3b.configure(text_color="#C38154")
-                self.legend_3c.configure(text_color="#FFC26F")
-
-                for radius, color in zip(crater_list, COLORS_CRATER):
+                for radius, color in zip(crater_list, App.COLORS_CRATER):
                     self.add_circle(coords, radius, color, color)
 
             elif show_mode == "Skutki termalne":
-                self.map_widget.delete_all_polygon()
-                self.legend_1a.configure(text=f"Oparzenia 3. stopnia:")
-                self.legend_1b.configure(text=f"Oparzenia 2. stopnia:")
-                self.legend_1c.configure(text=f"Oparzenia 1. stopnia:")
-
-                self.legend_3a.configure(text_color="red")
-                self.legend_3b.configure(text_color="orange")
-                self.legend_3c.configure(text_color="yellow")
-
-                if thermal_list:
-                    r1, r2, r3 = thermal_list
-                    first_dg_radius = round(r1 / 1000)
-                    second_dg_radius = round(r2 / 1000)
-                    third_dg_radius = round(r3 / 1000)
-
-                    self.legend_2a.configure(text=f"{third_dg_radius} km")
-                    self.legend_2b.configure(text=f"{second_dg_radius} km")
-                    self.legend_2c.configure(text=f"{first_dg_radius} km")
-
-                else:
-                    self.legend_2a.configure(text=f"")
-                    self.legend_2b.configure(text=f"")
-                    self.legend_2c.configure(text=f"")
-
-                for radius, color in zip(thermal_list, COLORS_THERMAL):
+                for radius, color in zip(thermal_list, App.COLORS_THERMAL):
                     self.add_circle(coords, radius, color, color)
 
     def add_circle(self, coords, radius, fill_color, outline_color):
@@ -415,7 +382,11 @@ class App(customtkinter.CTk):
         )
 
     def calc_impact_velocity(
-        self, projectile_diameter, projectile_density, velocity, impact_angle
+        self, 
+        projectile_diameter, 
+        projectile_density, 
+        velocity, 
+        impact_angle,
     ):
         L_0 = projectile_diameter
         rho_i = projectile_density
@@ -428,39 +399,22 @@ class App(customtkinter.CTk):
         rho_0 = 1
         rho = lambda z: rho_0 * np.exp(-z / H)
 
-        v = lambda z: v_0 * np.exp(
-            -(3 * rho(z) * C_D * H) / (4 * rho_i * L_0 * float(np.sin(theta)))
-        )
+        v = lambda z: v_0 * np.exp(-(3 * rho(z) * C_D * H) / (4 * rho_i * L_0 * float(np.sin(theta))))
         v_i = v(0)
 
         Y = 10 ** (2.107 + 0.0624 * np.sqrt(rho_i))
         I_f = 4.07 * (C_D * H * Y) / (rho_i * L_0 * v_i**2 * float(np.sin(theta)))
 
         if I_f < 1:
-            z_star = -H * (
-                np.log(Y / (rho_0 * v_i**2))
-                + 1.308
-                - 0.314 * I_f
-                - 1.303 * np.sqrt(1 - I_f)
-            )
+            z_star = -H * (np.log(Y / (rho_0 * v_i**2)) + 1.308 - 0.314 * I_f - 1.303 * np.sqrt(1 - I_f))
             l = L_0 * float(np.sin(theta)) * np.sqrt(rho_i / (C_D * rho(z_star)))
-
-            L = lambda z: L_0 * np.sqrt(
-                1 + (2 * H / l) ** 2 * (np.exp((z_star - z) / (2 * H)) - 1) ** 2
-            )
 
             integral_0 = (H ** 3 * L_0 ** 2) / (3 * l ** 2) * (3 * (4 + (l / H) ** 2) * np.exp(z_star / H) + 6 * np.exp(2 * z_star / H) - 16 * np.exp(3 * z_star / (2 * H)) - 3 * (l / H) ** 2 - 2)
 
             v_z_star = v(z_star)
-            v = lambda z: v_z_star * np.exp(
-                -3
-                / 4
-                * (C_D * rho(z_star))
-                / (rho_i * L_0**3 * float(np.sin(theta)))
-                * integral_0
-            )
+            v_i = v_z_star * np.exp(-3 / 4 * (C_D * rho(z_star)) / (rho_i * L_0**3 * float(np.sin(theta))) * integral_0)
 
-        return v(0)
+        return v_i
 
     def calc_thermal_radiation(
         self,
