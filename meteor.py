@@ -16,6 +16,8 @@ class App(customtkinter.CTk):
     HEIGHT = 500
     COLORS_THERMAL = ["yellow", "orange", "red"]
     COLORS_CRATER = ["#FFC26F", "#C38154", "#884A39"]
+    TARGET_DENSITY = 2500
+    EARTH_GRAVITY = 9.81
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -287,10 +289,10 @@ class App(customtkinter.CTk):
             self.legend_text3.configure(text="Głębokość:")
             
             if self.crater_depth:
-                max_depth, two_thirds, one_third  = self.crater_depth[-1]
-                self.legend_value1.configure(text=f"od {max_depth} m do {two_thirds} m")
-                self.legend_value2.configure(text=f"od {two_thirds} m do {one_third} m")
-                self.legend_value3.configure(text=f"od {one_third} m do 0 m")
+                max_depth, depth_inner, depth_middle = self.crater_depth[-1]
+                self.legend_value1.configure(text=f"od {max_depth} m do {depth_inner} m")
+                self.legend_value2.configure(text=f"od {depth_inner} m do {depth_middle} m")
+                self.legend_value3.configure(text=f"od {depth_middle} m do 0 m")
 
         elif new_show_mode == "Skutki termalne":
             self.legend_color1.configure(text_color=App.COLORS_THERMAL[2])
@@ -482,54 +484,39 @@ class App(customtkinter.CTk):
         impact_velocity,
         impact_angle,
     ):
-        planet_density = 5500
-        planet_gravity = 9.81
-        C = 1.161
-        
-        crater_radius = []
-        crater_depths = []
+        rho_t = App.TARGET_DENSITY
+        g = App.EARTH_GRAVITY
+        theta = np.radians(impact_angle)
+        D_c = 3200
 
-        earth_level_diameter = (
-            C
-            * (float(np.sin(impact_angle)) * projectile_density / planet_density)
-            ** (1 / 3)
-            * (projectile_diameter**7 * impact_velocity**4 * planet_gravity ** (-2))
-            ** (1 / 9)
+        D_tc = (
+            1.161
+            * (projectile_density / rho_t) ** (1 / 3)
+            * projectile_diameter**0.78
+            * impact_velocity**0.44
+            * g**-0.22
+            * np.sin(theta) ** (1 / 3)
         )
-        
-        depth = lambda c, M : M * (1 - c) * (c - 1)
 
-        if earth_level_diameter <= 3200:
-            multiplier = 1.25
-            crater_diameter = multiplier * earth_level_diameter
-            sqrt2 = np.sqrt(2)
-            d_tc = earth_level_diameter / (2 * sqrt2)
-            h_fr = (
-                sqrt2
-                * earth_level_diameter
-                * (1 - multiplier)
-                / 2
-                * (-multiplier - 1)
-                / 2
-            )
-            V_br = 0.032 * crater_diameter**3
-            t_br = 2.8 * V_br * (d_tc + h_fr) / (d_tc * earth_level_diameter**2)
-            
+        if D_tc < 2560:
+            D_fr = 1.25 * D_tc
+            d_tc = D_tc / (2 * np.sqrt(2))
+            h_fr = 0.07 * D_tc**4 / D_fr**3
+            V_br = 0.032 * D_fr**3
+            t_br = 2.8 * V_br * (d_tc + h_fr) / (d_tc * D_fr**2)
             max_depth = d_tc + h_fr - t_br
         else:
-            crater_diameter = 1.17 * (earth_level_diameter ** (1.13) / 3200 ** (0.13))
-            max_depth = 0.294 * crater_diameter ** (0.301)
-        
-        crater_radius.append((radius := crater_diameter / 2))
-        crater_radius.append(radius * 0.66)
-        crater_radius.append(radius * 0.33)
-        
-        two_thirds = depth(0.66, max_depth)
-        one_third = depth(0.33, max_depth)
-        
-        crater_depths.append(round(max_depth, 2))
-        crater_depths.append(-round(two_thirds, 2))
-        crater_depths.append(-round(one_third, 2))
+            D_fr = 1.17 * D_tc**1.13 / D_c**0.13
+            max_depth = 1000 * 0.294 * (D_fr / 1000) ** 0.301
+
+        radius = D_fr / 2
+        crater_radius = [radius, radius * 0.66, radius * 0.33]
+
+        crater_depths = [
+            int(max_depth),
+            int(max_depth * (1 - 0.33**2)),
+            int(max_depth * (1 - 0.66**2)),
+        ]
 
         return crater_radius, crater_depths
 
