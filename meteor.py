@@ -1,5 +1,6 @@
 import numpy as np
 import customtkinter
+from tkinter import messagebox
 from tkintermapview import TkinterMapView
 
 from pyproj import CRS, Transformer
@@ -16,8 +17,17 @@ class App(customtkinter.CTk):
     HEIGHT = 500
     COLORS_THERMAL = ["yellow", "orange", "red"]
     COLORS_CRATER = ["#FFC26F", "#C38154", "#884A39"]
+
     TARGET_DENSITY = 2500
     EARTH_GRAVITY = 9.81
+    ERROR_COLOR = "#D32F2F"
+
+    INPUT_RULES = {
+        "diameter": ("Średnica obiektu", "m", 0, 1e6, False),
+        "density": ("Gęstość obiektu", "kg/m^3", 100, 2e4, True),
+        "velocity": ("Prędkość wejścia", "km/s", 11, 72, True),
+        "angle": ("Kąt uderzenia", "stopni", 0, 90, False),
+    }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -222,6 +232,7 @@ class App(customtkinter.CTk):
         self.clear_button.grid(row=0, column=3, sticky="w", padx=(12, 20), pady=12)
 
         # Set default values
+        self.default_border_color = self.entry_diameter.cget("border_color")
         self.map_widget.set_position(51.1089776, 17.0326689)
         self.map_widget.set_zoom(10)
         self.map_option_menu.set("OpenStreetMap")
@@ -268,13 +279,11 @@ class App(customtkinter.CTk):
 
         if new_show_mode == "Wielkość krateru":
             for index, radius_list in enumerate(self.crater_radius):
-                for radius, color in zip(radius_list, App.COLORS_CRATER):
-                    self.add_circle(coords[index], radius, color, color)
+                self.draw_circles(coords[index], radius_list, App.COLORS_CRATER)
 
         elif new_show_mode == "Skutki termalne":
             for index, radius_list in enumerate(self.thermal_radius):
-                for radius, color in zip(radius_list, App.COLORS_THERMAL):
-                    self.add_circle(coords[index], radius, color, color)
+                self.draw_circles(coords[index], radius_list, App.COLORS_THERMAL)
 
     def change_legend(self, new_show_mode):
         self.clear_legend_values()
@@ -304,14 +313,17 @@ class App(customtkinter.CTk):
             self.legend_text3.configure(text=f"Oparzenia 1. stopnia:")
 
             if self.thermal_radius:
-                r1, r2, r3 = self.thermal_radius[-1]
-                first_dg_radius = round(r1 / 1000, 2)
-                second_dg_radius = round(r2 / 1000, 2)
-                third_dg_radius = round(r3 / 1000, 2)
+                if self.thermal_radius[-1]:
+                    r1, r2, r3 = self.thermal_radius[-1]
+                    first_dg_radius = round(r1 / 1000, 2)
+                    second_dg_radius = round(r2 / 1000, 2)
+                    third_dg_radius = round(r3 / 1000, 2)
 
-                self.legend_value1.configure(text=f"{third_dg_radius} km")
-                self.legend_value2.configure(text=f"{second_dg_radius} km")
-                self.legend_value3.configure(text=f"{first_dg_radius} km")
+                    self.legend_value1.configure(text=f"{third_dg_radius} km")
+                    self.legend_value2.configure(text=f"{second_dg_radius} km")
+                    self.legend_value3.configure(text=f"{first_dg_radius} km")
+                else:
+                    self.legend_value1.configure(text="brak (v < 15 km/s)")
 
     def clear_legend_values(self):
         self.legend_value1.configure(text=f"")
@@ -325,47 +337,56 @@ class App(customtkinter.CTk):
         self.mainloop()
 
     def drop_meteor(self, coords):
+        errors = self.validate_inputs()
+        if errors:
+            messagebox.showwarning("Niepoprawne dane", "\n".join(errors))
+            return
+
         show_mode = self.show_mode_optionemenu.get()
 
-        if (
-            self.projectile_density
-            and self.projectile_diameter
-            and self.velocity
-            and self.impact_angle
-        ):
-            projectile_diameter = self.projectile_diameter[0]
-            projectile_density = self.projectile_density[0]
-            velocity = self.velocity[0]
-            impact_angle = self.impact_angle[0]
+        projectile_diameter = self.projectile_diameter[0]
+        projectile_density = self.projectile_density[0]
+        velocity = self.velocity[0]
+        impact_angle = self.impact_angle[0]
 
-            self.coords.append(coords)
-
+        with np.errstate(all="ignore"):
             impact_velocity = self.calc_impact_velocity(
                 projectile_diameter, projectile_density, velocity, impact_angle
             )
 
             crater_list, crater_depths = self.calc_crater_dimensions(
                 projectile_diameter, projectile_density, impact_velocity, impact_angle
-            ) 
-            
-            self.crater_radius.append(crater_list)
-            self.crater_depth.append(crater_depths)
+            )
 
             thermal_list = self.calc_thermal_radiation(
                 projectile_diameter, projectile_density, impact_velocity
             )
-            if thermal_list:
-                self.thermal_radius.append(thermal_list)
 
-            self.change_legend(show_mode)
+        results = [impact_velocity, *crater_list, *crater_depths, *thermal_list]
+        if not np.all(np.isfinite(results)) or crater_list[0] <= 0:
+            messagebox.showerror(
+                "Błąd obliczeń",
+                "Nie udało się obliczyć skutków dla podanych parametrów "
+                "(obiekt prawdopodobnie wyhamowuje w atmosferze).",
+            )
+            return
 
-            if show_mode == "Wielkość krateru":
-                for radius, color in zip(crater_list, App.COLORS_CRATER):
-                    self.add_circle(coords, radius, color, color)
+        self.coords.append(coords)
+        self.crater_radius.append(crater_list)
+        self.crater_depth.append(crater_depths)
+        self.thermal_radius.append(thermal_list)
 
-            elif show_mode == "Skutki termalne":
-                for radius, color in zip(thermal_list, App.COLORS_THERMAL):
-                    self.add_circle(coords, radius, color, color)
+        self.change_legend(show_mode)
+
+        if show_mode == "Wielkość krateru":
+            self.draw_circles(coords, crater_list, App.COLORS_CRATER)
+        elif show_mode == "Skutki termalne":
+            self.draw_circles(coords, thermal_list, App.COLORS_THERMAL)
+
+    def draw_circles(self, coords, radii, colors):
+        for radius, color in zip(radii, colors):
+            if radius > 0:
+                self.add_circle(coords, radius, color, color)
 
     def add_circle(self, coords, radius, fill_color, outline_color):
         """radius in meters"""
@@ -451,31 +472,20 @@ class App(customtkinter.CTk):
         second_dg_burn = 0.25 * 10**6 * (E_in_Mt ** (1 / 6))
         third_dg_burn = 0.42 * 10**6 * (E_in_Mt ** (1 / 6))
 
+        radii = []
         r = 0
         diff = 1
 
-        while h(r) < R_f:
-            r = r + diff
+        for threshold in (third_dg_burn, second_dg_burn, first_dg_burn):
+            while h(r) < R_f:
+                r = r + diff
 
-            if f_times_phi(r) < third_dg_burn:
-                r_list.append(r - diff)
-                break
+                if f_times_phi(r) < threshold:
+                    break
 
-        while h(r) < R_f:
-            r = r + diff
+            radii.append(max(r - diff, 0))
 
-            if f_times_phi(r) < second_dg_burn:
-                r_list.append(r - diff)
-                break
-
-        while h(r) < R_f:
-            r = r + diff
-
-            if f_times_phi(r) < first_dg_burn:
-                r_list.append(r - diff)
-                break
-
-        return r_list[::-1]
+        return radii[::-1]
 
     def calc_crater_dimensions(
         self,
@@ -520,47 +530,66 @@ class App(customtkinter.CTk):
 
         return crater_radius, crater_depths
 
-    ####################################################################
-    # Dodaj checki do parametrów czy nie są np prędkość = gyewgfa
+    def mark_entry(self, entry, valid):
+        entry.configure(
+            border_color=self.default_border_color if valid else App.ERROR_COLOR
+        )
 
-    def diameter_event(self, event=None):
-        diameter = self.entry_diameter.get()
+    def read_value(self, key, entry, store, required=False):
+        label, unit, low, high, low_inclusive = App.INPUT_RULES[key]
+        text = entry.get().strip()
+        store.clear()
 
-        if self.projectile_diameter:
-            self.projectile_diameter.pop()
+        if not text:
+            self.mark_entry(entry, not required)
+            return f"{label}: brak wartości." if required else None
 
-        if diameter:
-            self.projectile_diameter.append(float(diameter))
+        try:
+            value = float(text.replace(",", "."))
+        except ValueError:
+            self.mark_entry(entry, False)
+            return f"{label}: \"{text}\" nie jest liczbą."
 
-    def density_event(self, event=None):
-        density = self.entry_density.get()
+        too_low = value <= low if not low_inclusive else value < low
+        if not np.isfinite(value) or too_low or value > high:
+            self.mark_entry(entry, False)
+            if low_inclusive:
+                allowed = f"od {low:g} do {high:,.0f} {unit}"
+            else:
+                allowed = f"powyżej {low:g} do {high:,.0f} {unit}"
+            return f"{label}: dozwolony zakres to {allowed}."
 
-        if self.projectile_density:
-            self.projectile_density.pop()
+        store.append(value)
+        self.mark_entry(entry, True)
+        return None
 
-        if density:
-            self.projectile_density.append(float(density))
+    def validate_inputs(self):
+        checks = (
+            self.diameter_event,
+            self.density_event,
+            self.velocity_event,
+            self.angle_event,
+        )
+        results = [check(required=True) for check in checks]
+        return [error for error in results if error]
 
-    def velocity_event(self, event=None):
-        velocity = self.entry_velocity.get()
+    def diameter_event(self, event=None, required=False):
+        return self.read_value(
+            "diameter", self.entry_diameter, self.projectile_diameter, required
+        )
 
-        if self.velocity:
-            self.velocity.pop()
+    def density_event(self, event=None, required=False):
+        return self.read_value(
+            "density", self.entry_density, self.projectile_density, required
+        )
 
-        if velocity:
-            self.velocity.append(float(velocity))
+    def velocity_event(self, event=None, required=False):
+        return self.read_value(
+            "velocity", self.entry_velocity, self.velocity, required
+        )
 
-    def angle_event(self, event=None):
-        angle = self.entry_angle.get()
-
-        if self.impact_angle:
-            self.impact_angle.pop()
-
-        if angle:
-            self.impact_angle.append(float(angle))
-
-
-####################################################################
+    def angle_event(self, event=None, required=False):
+        return self.read_value("angle", self.entry_angle, self.impact_angle, required)
 
 
 if __name__ == "__main__":
