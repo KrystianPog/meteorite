@@ -23,10 +23,10 @@ class App(customtkinter.CTk):
     ERROR_COLOR = "#D32F2F"
 
     INPUT_RULES = {
-        "diameter": ("Średnica obiektu", "m", 0, 1e6, False),
-        "density": ("Gęstość obiektu", "kg/m^3", 100, 2e4, True),
-        "velocity": ("Prędkość wejścia", "km/s", 11, 72, True),
-        "angle": ("Kąt uderzenia", "stopni", 0, 90, False),
+        "diameter": ("Object diameter", "m", 0, 1e6, False),
+        "density": ("Object density", "kg/m^3", 100, 2e4, True),
+        "velocity": ("Entry velocity", "km/s", 11, 72, True),
+        "angle": ("Impact angle", "degrees", 0, 90, False),
     }
 
     def __init__(self, *args, **kwargs):
@@ -71,60 +71,60 @@ class App(customtkinter.CTk):
         self.frame_left.grid_rowconfigure(10, weight=1)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
-            self.frame_left, text="Średnica obiektu:", anchor="w"
+            self.frame_left, text="Object diameter:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=0, column=0, sticky="w", padx=(20, 0), pady=(62, 5))
+        self.appearance_mode_label.grid(row=0, column=0, sticky="w", padx=(20, 5), pady=(62, 5))
         self.entry_diameter = customtkinter.CTkEntry(
             master=self.frame_left, placeholder_text="m"
         )
         self.entry_diameter.grid(
-            row=0, column=1, sticky="w", padx=(20, 20), pady=(62, 5)
+            row=0, column=1, sticky="w", padx=(5, 20), pady=(62, 5)
         )
         self.entry_diameter.bind("<KeyRelease>", self.diameter_event)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
-            self.frame_left, text="Gęstość obiektu:", anchor="w"
+            self.frame_left, text="Object density:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=1, column=0, sticky="w", padx=(20, 0), pady=5)
+        self.appearance_mode_label.grid(row=1, column=0, sticky="w", padx=(20, 5), pady=5)
         self.entry_density = customtkinter.CTkEntry(
             master=self.frame_left, placeholder_text="kg/m^3"
         )
-        self.entry_density.grid(row=1, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_density.grid(row=1, column=1, sticky="w", padx=(5, 20), pady=5)
         self.entry_density.bind("<KeyRelease>", self.density_event)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
-            self.frame_left, text="Prędkość wejścia:", anchor="w"
+            self.frame_left, text="Entry velocity:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=2, column=0, sticky="w", padx=(20, 0), pady=5)
+        self.appearance_mode_label.grid(row=2, column=0, sticky="w", padx=(20, 5), pady=5)
         self.entry_velocity = customtkinter.CTkEntry(
-            master=self.frame_left, placeholder_text="km/s (>11 km/s)"
+            master=self.frame_left, placeholder_text="km/s (11-72)"
         )
-        self.entry_velocity.grid(row=2, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_velocity.grid(row=2, column=1, sticky="w", padx=(5, 20), pady=5)
         self.entry_velocity.bind("<KeyRelease>", self.velocity_event)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
-            self.frame_left, text="Kąt uderzenia:", anchor="w"
+            self.frame_left, text="Impact angle:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=3, column=0, sticky="w", padx=(20, 0), pady=5)
+        self.appearance_mode_label.grid(row=3, column=0, sticky="w", padx=(20, 5), pady=5)
         self.entry_angle = customtkinter.CTkEntry(
-            master=self.frame_left, placeholder_text="(w stopniach)"
+            master=self.frame_left, placeholder_text="(in degrees)"
         )
-        self.entry_angle.grid(row=3, column=1, sticky="w", padx=(20, 20), pady=5)
+        self.entry_angle.grid(row=3, column=1, sticky="w", padx=(5, 20), pady=5)
         self.entry_angle.bind("<KeyRelease>", self.angle_event)
 
         self.show_mode_label = customtkinter.CTkLabel(
-            self.frame_left, text="Pokaż:", anchor="w"
+            self.frame_left, text="Show:", anchor="w"
         )
-        self.show_mode_label.grid(row=4, column=0, padx=(20, 0), pady=(20, 0))
+        self.show_mode_label.grid(row=5, column=0, padx=(20, 5), pady=(12, 2))
         self.show_mode_optionemenu = customtkinter.CTkOptionMenu(
             self.frame_left,
-            values=["Wielkość krateru", "Skutki termalne"],
+            values=["Crater size", "Thermal effects"],
             command=self.change_show_mode,
         )
-        self.show_mode_optionemenu.grid(row=4, column=1, padx=(20, 20), pady=(20, 0))
+        self.show_mode_optionemenu.grid(row=5, column=1, padx=(5, 20), pady=(12, 2))
 
         self.legend_title = customtkinter.CTkLabel(
-            self.frame_left, text=f"Głębokość:", anchor="e"
+            self.frame_left, text="Depth:", anchor="e"
         )
         self.legend_title.grid(row=6, column=0, padx=(20, 0), pady=(0, 2))
 
@@ -146,39 +146,39 @@ class App(customtkinter.CTk):
         self.legend_value1 = customtkinter.CTkLabel(
             self.frame_left, text="", anchor="w"
         )
-        self.legend_value1.grid(row=7, column=1, padx=0, pady=1)
+        self.legend_value1.grid(row=7, column=1, padx=0, pady=(0, 2))
 
         self.legend_value2 = customtkinter.CTkLabel(
             self.frame_left, text="", anchor="w"
         )
-        self.legend_value2.grid(row=8, column=1, padx=0, pady=1)
+        self.legend_value2.grid(row=8, column=1, padx=0, pady=(0, 2))
 
         self.legend_value3 = customtkinter.CTkLabel(
             self.frame_left, text="", anchor="w"
         )
-        self.legend_value3.grid(row=9, column=1, padx=0, pady=1)
+        self.legend_value3.grid(row=9, column=1, padx=0, pady=(0, 2))
 
         self.map_label = customtkinter.CTkLabel(
-            self.frame_left, text="Wygląd:", anchor="w"
+            self.frame_left, text="Map style:", anchor="w"
         )
-        self.map_label.grid(row=11, column=0, padx=(20, 0), pady=12)
+        self.map_label.grid(row=11, column=0, padx=(20, 5), pady=12)
         self.map_option_menu = customtkinter.CTkOptionMenu(
             self.frame_left,
-            values=["OpenStreetMap", "Google normalny", "Google satelitarny"],
+            values=["OpenStreetMap", "Google map", "Google satellite"],
             command=self.change_map,
         )
-        self.map_option_menu.grid(row=11, column=1, padx=(20, 20), pady=12)
+        self.map_option_menu.grid(row=11, column=1, padx=(5, 20), pady=12)
 
         self.appearance_mode_label = customtkinter.CTkLabel(
-            self.frame_left, text="Tryb:", anchor="w"
+            self.frame_left, text="Appearance:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=12, column=0, padx=(20, 0), pady=12)
+        self.appearance_mode_label.grid(row=12, column=0, padx=(20, 5), pady=12)
         self.appearance_mode_optionemenu = customtkinter.CTkOptionMenu(
             self.frame_left,
-            values=["Jasny", "Ciemny", "Systemowy"],
+            values=["Light", "Dark", "System"],
             command=self.change_appearance_mode,
         )
-        self.appearance_mode_optionemenu.grid(row=12, column=1, padx=(20, 20), pady=12)
+        self.appearance_mode_optionemenu.grid(row=12, column=1, padx=(5, 20), pady=12)
 
         # ============ frame_right ============
 
@@ -201,23 +201,23 @@ class App(customtkinter.CTk):
             pady=(0, 0),
         )
         self.map_widget.add_right_click_menu_command(
-            label="Zrzuć meteor", command=self.drop_meteor, pass_coords=True
+            label="Drop meteor", command=self.drop_meteor, pass_coords=True
         )
 
         self.entry_search = customtkinter.CTkEntry(
-            master=self.frame_right, placeholder_text="wpisz adres"
+            master=self.frame_right, placeholder_text="enter an address"
         )
         self.entry_search.grid(row=0, column=0, sticky="we", padx=(12, 0), pady=12)
         self.entry_search.bind("<Return>", self.search_event)
 
         self.search_button = customtkinter.CTkButton(
-            master=self.frame_right, text="Szukaj", width=90, command=self.search_event
+            master=self.frame_right, text="Search", width=90, command=self.search_event
         )
         self.search_button.grid(row=0, column=1, sticky="w", padx=(12, 0), pady=12)
 
         self.clear_button = customtkinter.CTkButton(
             master=self.frame_right,
-            text="Wyczyść mapę",
+            text="Clear map",
             width=90,
             command=self.clear_event,
         )
@@ -228,8 +228,8 @@ class App(customtkinter.CTk):
         self.map_widget.set_position(51.1089776, 17.0326689)
         self.map_widget.set_zoom(10)
         self.map_option_menu.set("OpenStreetMap")
-        self.appearance_mode_optionemenu.set("Jasny")
-        self.show_mode_optionemenu.set("Wielkość krateru")
+        self.appearance_mode_optionemenu.set("Light")
+        self.show_mode_optionemenu.set("Crater size")
 
     def search_event(self, event=None):
         self.map_widget.set_address(self.entry_search.get())
@@ -246,20 +246,19 @@ class App(customtkinter.CTk):
         self.clear_legend_values()
 
     def change_appearance_mode(self, new_appearance_mode: str):
-        translations = {"Jasny": "Light", "Ciemny": "Dark", "Systemowy": "System"}
-        customtkinter.set_appearance_mode(translations[new_appearance_mode])
+        customtkinter.set_appearance_mode(new_appearance_mode)
 
     def change_map(self, new_map: str):
         if new_map == "OpenStreetMap":
             self.map_widget.set_tile_server(
                 "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             )
-        elif new_map == "Google normalny":
+        elif new_map == "Google map":
             self.map_widget.set_tile_server(
                 "https://mt0.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}&s=Ga",
                 max_zoom=22,
             )
-        elif new_map == "Google satelitarny":
+        elif new_map == "Google satellite":
             self.map_widget.set_tile_server(
                 "https://mt0.google.com/vt/lyrs=s&hl=en&x={x}&y={y}&z={z}&s=Ga",
                 max_zoom=22,
@@ -270,19 +269,19 @@ class App(customtkinter.CTk):
         self.map_widget.delete_all_polygon()
         self.change_legend(new_show_mode)
 
-        if new_show_mode == "Wielkość krateru":
+        if new_show_mode == "Crater size":
             for index, radius_list in enumerate(self.crater_radius):
                 self.draw_circles(coords[index], radius_list, App.COLORS_CRATER)
 
-        elif new_show_mode == "Skutki termalne":
+        elif new_show_mode == "Thermal effects":
             for index, radius_list in enumerate(self.thermal_radius):
                 self.draw_circles(coords[index], radius_list, App.COLORS_THERMAL)
 
     def change_legend(self, new_show_mode):
         self.clear_legend_values()
 
-        if new_show_mode == "Wielkość krateru":
-            self.legend_title.configure(text="Głębokość:")
+        if new_show_mode == "Crater size":
+            self.legend_title.configure(text="Depth:")
 
             self.legend_color1.configure(text_color=App.COLORS_CRATER[2])
             self.legend_color2.configure(text_color=App.COLORS_CRATER[1])
@@ -290,17 +289,17 @@ class App(customtkinter.CTk):
             
             if self.crater_depth:
                 if self.burst_altitude[-1] is not None:
-                    self.legend_value1.configure(text=f"brak\n(Wybuch na wysokości {self.burst_altitude[-1] / 1000:.1f} km)")
-                    self.legend_value2.configure(text=f"brak\n(Wybuch na wysokości {self.burst_altitude[-1] / 1000:.1f} km)")
-                    self.legend_value3.configure(text=f"brak\n(Wybuch na wysokości {self.burst_altitude[-1] / 1000:.1f} km)")
+                    self.legend_value1.configure(text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
+                    self.legend_value2.configure(text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
+                    self.legend_value3.configure(text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
                 else:
                     max_depth, depth_inner, depth_middle = self.crater_depth[-1]
-                    self.legend_value1.configure(text=f"od {max_depth} m do {depth_inner} m")
-                    self.legend_value2.configure(text=f"od {depth_inner} m do {depth_middle} m")
-                    self.legend_value3.configure(text=f"od {depth_middle} m do 0 m")
+                    self.legend_value1.configure(text=f"from {max_depth} m to {depth_inner} m")
+                    self.legend_value2.configure(text=f"from {depth_inner} m to {depth_middle} m")
+                    self.legend_value3.configure(text=f"from {depth_middle} m to 0 m")
 
-        elif new_show_mode == "Skutki termalne":
-            self.legend_title.configure(text="Oparzenia:")
+        elif new_show_mode == "Thermal effects":
+            self.legend_title.configure(text="Burns:")
 
             self.legend_color1.configure(text_color=App.COLORS_THERMAL[2])
             self.legend_color2.configure(text_color=App.COLORS_THERMAL[1])
@@ -308,22 +307,22 @@ class App(customtkinter.CTk):
 
             if self.thermal_radius:
                 if self.burst_altitude[-1] is not None:
-                    self.legend_value1.configure(text=f"3. stopnia: nie liczone\n(Wybuch na wysokości {self.burst_altitude[-1] / 1000:.1f} km)")
-                    self.legend_value2.configure(text=f"2. stopnia: nie liczone\n(Wybuch na wysokości {self.burst_altitude[-1] / 1000:.1f} km)")
-                    self.legend_value3.configure(text=f"1. stopnia: nie liczone\n(Wybuch na wysokości {self.burst_altitude[-1] / 1000:.1f} km)")
+                    self.legend_value1.configure(text=f"3rd degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
+                    self.legend_value2.configure(text=f"2nd degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
+                    self.legend_value3.configure(text=f"1st degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
                 elif self.thermal_radius[-1]:
                     r1, r2, r3 = self.thermal_radius[-1]
                     first_dg_radius = round(r1 / 1000, 2)
                     second_dg_radius = round(r2 / 1000, 2)
                     third_dg_radius = round(r3 / 1000, 2)
 
-                    self.legend_value1.configure(text=f"3. stopnia: {third_dg_radius} km")
-                    self.legend_value2.configure(text=f"2. stopnia: {second_dg_radius} km")
-                    self.legend_value3.configure(text=f"1. stopnia: {first_dg_radius} km")
+                    self.legend_value1.configure(text=f"3rd degree: {third_dg_radius} km")
+                    self.legend_value2.configure(text=f"2nd degree: {second_dg_radius} km")
+                    self.legend_value3.configure(text=f"1st degree: {first_dg_radius} km")
                 else:
-                    self.legend_value1.configure(text="3. stopnia: brak (v < 15 km/s)")
-                    self.legend_value2.configure(text="2. stopnia: brak (v < 15 km/s)")
-                    self.legend_value3.configure(text="1. stopnia: brak (v < 15 km/s)")
+                    self.legend_value1.configure(text="3rd degree: none (v < 15 km/s)")
+                    self.legend_value2.configure(text="2nd degree: none (v < 15 km/s)")
+                    self.legend_value3.configure(text="1st degree: none (v < 15 km/s)")
 
     def show_airburst_legend(self, last_label, last_value):
         self.legend_value1.configure(text=last_label)
@@ -344,7 +343,7 @@ class App(customtkinter.CTk):
     def drop_meteor(self, coords):
         errors = self.validate_inputs()
         if errors:
-            messagebox.showwarning("Niepoprawne dane", "\n".join(errors))
+            messagebox.showwarning("Invalid input", "\n".join(errors))
             return
 
         show_mode = self.show_mode_optionemenu.get()
@@ -373,8 +372,8 @@ class App(customtkinter.CTk):
         results = [impact_velocity, *crater_list, *crater_depths, *thermal_list]
         if not np.all(np.isfinite(results)) or (crater_list and crater_list[0] <= 0):
             messagebox.showerror(
-                "Błąd obliczeń",
-                "Nie udało się obliczyć skutków dla podanych parametrów.",
+                "Calculation error",
+                "Could not calculate the effects for the given parameters.",
             )
             return
 
@@ -386,9 +385,9 @@ class App(customtkinter.CTk):
 
         self.change_legend(show_mode)
 
-        if show_mode == "Wielkość krateru":
+        if show_mode == "Crater size":
             self.draw_circles(coords, crater_list, App.COLORS_CRATER)
-        elif show_mode == "Skutki termalne":
+        elif show_mode == "Thermal effects":
             self.draw_circles(coords, thermal_list, App.COLORS_THERMAL)
 
     def draw_circles(self, coords, radii, colors):
@@ -573,22 +572,22 @@ class App(customtkinter.CTk):
 
         if not text:
             self.mark_entry(entry, not required)
-            return f"{label}: brak wartości." if required else None
+            return f"{label}: no value entered." if required else None
 
         try:
             value = float(text.replace(",", "."))
         except ValueError:
             self.mark_entry(entry, False)
-            return f"{label}: \"{text}\" nie jest liczbą."
+            return f"{label}: \"{text}\" is not a number."
 
         too_low = value <= low if not low_inclusive else value < low
         if not np.isfinite(value) or too_low or value > high:
             self.mark_entry(entry, False)
             if low_inclusive:
-                allowed = f"od {low:g} do {high:,.0f} {unit}"
+                allowed = f"from {low:g} to {high:,.0f} {unit}"
             else:
-                allowed = f"powyżej {low:g} do {high:,.0f} {unit}"
-            return f"{label}: dozwolony zakres to {allowed}."
+                allowed = f"above {low:g} up to {high:,.0f} {unit}"
+            return f"{label}: allowed range is {allowed}."
 
         store.append(value)
         self.mark_entry(entry, True)
