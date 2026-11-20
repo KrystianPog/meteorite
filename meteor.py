@@ -190,6 +190,7 @@ class App(customtkinter.CTk):
         self.frame_right.grid_rowconfigure(0, weight=0)
 
         self.map_widget = TkinterMapView(self.frame_right, corner_radius=0)
+        self.map_widget.set_user_agent("meteor/1.0")
         self.map_widget.grid(
             row=1,
             rowspan=1,
@@ -251,7 +252,7 @@ class App(customtkinter.CTk):
     def change_map(self, new_map: str):
         if new_map == "OpenStreetMap":
             self.map_widget.set_tile_server(
-                "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             )
         elif new_map == "Google normalny":
             self.map_widget.set_tile_server(
