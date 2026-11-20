@@ -1,6 +1,5 @@
-customtkinter
-tkintermapview
-numpy
-scipy
-pyproj
-shapely
+numpy>=1.21
+customtkinter>=5.2.0
+tkintermapview>=1.32
+pyproj>=3.0
+shapely>=1.8
