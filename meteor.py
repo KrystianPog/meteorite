@@ -1,6 +1,10 @@
+"""Meteor - a map-based simulator of asteroid impact effects."""
+
+from typing import Any
+
 import numpy as np
 import customtkinter
-from tkinter import messagebox
+from tkinter import Event, messagebox
 from tkintermapview import TkinterMapView
 
 from pyproj import CRS, Transformer
@@ -12,6 +16,62 @@ customtkinter.set_default_color_theme("blue")
 
 
 class App(customtkinter.CTk):
+    """Main window of the Meteor impact simulator.
+
+    The left panel holds the impactor parameters, the display-mode, map-style
+    and appearance controls and the legend. The right panel holds the address
+    search, interactive map and a clear button. Impacts are dropped with the map's
+    right-click menu.
+
+    Class attributes:
+    -----------------
+        APP_NAME: str
+            Window title.
+        WIDTH: int
+            Initial and minimum window width in pixels.
+        HEIGHT: int
+            Initial and minimum window height in pixels.
+        COLORS_THERMAL: list[str]
+            Colours of the 1st, 2nd and 3rd degree burn zones.
+        COLORS_CRATER: list[str]
+            Colours of the crater circles.
+        TARGET_DENSITY: int
+            Density of the target rock in kg/m^3.
+        EARTH_GRAVITY: float
+            Surface gravity in m/s^2.
+        ERROR_COLOR: str
+            Border colour of an invalid input field.
+        INPUT_RULES: dict[str, tuple[str, str, float, float, bool]]
+            Validation rules per input key, as (label, unit,
+            lower bound, upper bound, lower bound inclusive).
+
+    Attributes:
+    -----------
+        projectile_diameter: list[float]
+            Validated impactor diameter in m. Holds one
+            value, or is empty while the field is empty or invalid.
+        projectile_density: list[float]
+            Validated impactor density in kg/m^3 (same rules).
+        velocity: list[float]
+            Validated entry velocity in km/s (same rules).
+        impact_angle: list[float]
+            Validated impact angle in degrees from horizontal
+            (same rules).
+        coords: list[tuple[float, float]]
+            (latitude, longitude) of every dropped impact.
+        thermal_radius: list[list[float]]
+            Per impact, the burn radii in m for 1st, 2nd and 3rd
+            degree burns; empty if no thermal radiation.
+        crater_radius: list[list[float]]
+            Per impact, the radii in m of the three crater circles
+            (100 %, 66 % and 33 % of the crater radius); empty for airbursts.
+        crater_depth: list[list[int]]
+            Per impact, the three depth values in m shown in the
+            legend; empty for airbursts.
+        burst_altitude: list[float | None]
+            Per impact, the airburst altitude in m, or None if the
+            object reached the ground.
+    """
     APP_NAME = "Meteor"
     WIDTH = 800
     HEIGHT = 500
@@ -29,7 +89,19 @@ class App(customtkinter.CTk):
         "angle": ("Impact angle", "degrees", 0, 90, False),
     }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Build the window, all widgets and the map.
+
+        The map starts centred on Wroclaw at zoom 10, using the
+        OpenStreetMap tiles, the light appearance and the crater-size mode.
+
+        Args:
+        -----
+            *args: Any
+                Positional arguments passed to customtkinter.CTk.
+            **kwargs: Any
+                Keyword arguments passed to customtkinter.CTk.
+        """
         super().__init__(*args, **kwargs)
 
         self.title(App.APP_NAME)
@@ -231,10 +303,24 @@ class App(customtkinter.CTk):
         self.appearance_mode_optionemenu.set("Light")
         self.show_mode_optionemenu.set("Crater size")
 
-    def search_event(self, event=None):
+    def search_event(self, event: Event | None = None) -> None:
+        """Centre the map on the address typed into the search box.
+
+        Args:
+        -----
+            event: Event | None = None
+                Tk event when triggered by the Return key, None when triggered by the Search button.
+        """
         self.map_widget.set_address(self.entry_search.get())
 
-    def clear_event(self, event=None):
+    def clear_event(self, event: Event | None = None) -> None:
+        """Remove all dropped impacts from the map and reset the legend.
+
+        Args:
+        -----
+            event: Event | None = None
+                Unused; accepted so the method can be used as an event handler or button command.
+        """
         self.coords.clear()
 
         self.crater_radius.clear()
@@ -245,10 +331,24 @@ class App(customtkinter.CTk):
         self.map_widget.delete_all_polygon()
         self.clear_legend_values()
 
-    def change_appearance_mode(self, new_appearance_mode: str):
+    def change_appearance_mode(self, new_appearance_mode: str) -> None:
+        """Switch the colour theme of the application.
+
+        Args:
+        -----
+            new_appearance_mode: str
+                "Light", "Dark" or "System".
+        """
         customtkinter.set_appearance_mode(new_appearance_mode)
 
-    def change_map(self, new_map: str):
+    def change_map(self, new_map: str) -> None:
+        """Switch the map tile server.
+
+        Args:
+        -----
+            new_map: str
+                "OpenStreetMap", "Google map" or "Google satellite".
+        """
         if new_map == "OpenStreetMap":
             self.map_widget.set_tile_server(
                 "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -264,7 +364,14 @@ class App(customtkinter.CTk):
                 max_zoom=22,
             )
 
-    def change_show_mode(self, new_show_mode: str):
+    def change_show_mode(self, new_show_mode: str) -> None:
+        """Switch what is drawn on the map.
+
+        Args:
+        -----
+            new_show_mode: str
+                "Crater size" or "Thermal effects".
+        """
         coords = self.coords
         self.map_widget.delete_all_polygon()
         self.change_legend(new_show_mode)
@@ -277,7 +384,15 @@ class App(customtkinter.CTk):
             for index, radius_list in enumerate(self.thermal_radius):
                 self.draw_circles(coords[index], radius_list, App.COLORS_THERMAL)
 
-    def change_legend(self, new_show_mode):
+    def change_legend(self, new_show_mode: str) -> None:
+        """Update the legend title, colours and values for a display mode.
+        The legend always describes the most recently dropped impact.
+
+        Args:
+        -----
+            new_show_mode: str
+                "Crater size" or "Thermal effects".
+        """
         self.clear_legend_values()
 
         if new_show_mode == "Crater size":
@@ -324,23 +439,35 @@ class App(customtkinter.CTk):
                     self.legend_value2.configure(text="2nd degree: none (v < 15 km/s)")
                     self.legend_value3.configure(text="1st degree: none (v < 15 km/s)")
 
-    def show_airburst_legend(self, last_label, last_value):
-        self.legend_value1.configure(text=last_label)
-        self.legend_value2.configure(text=f"{self.burst_altitude[-1] / 1000:.1f} km")
-        self.legend_value3.configure(text=last_value)
-
-    def clear_legend_values(self):
+    def clear_legend_values(self) -> None:
+        """Blank the three legend value labels."""
         self.legend_value1.configure(text=f"")
         self.legend_value2.configure(text=f"")
         self.legend_value3.configure(text=f"")
 
-    def on_closing(self, event=0):
+    def on_closing(self, event: Event | int = 0) -> None:
+        """Close the application window.
+
+        Args:
+        -----
+            event: Event | int = 0
+                Unused; accepted so the method can be bound to the window
+                close protocol, the Command-Q shortcut and the macOS quit command.
+        """
         self.destroy()
 
-    def start(self):
+    def start(self) -> None:
+        """Run the Tk main loop until the window is closed."""
         self.mainloop()
 
-    def drop_meteor(self, coords):
+    def drop_meteor(self, coords: tuple[float, float]) -> None:
+        """Simulate an impact at a map position and draw its effects.
+
+        Args:
+        -----
+            coords: tuple[float, float]
+                (latitude, longitude) of the impact point, as passed by the map's right-click menu.
+        """
         errors = self.validate_inputs()
         if errors:
             messagebox.showwarning("Invalid input", "\n".join(errors))
@@ -390,13 +517,47 @@ class App(customtkinter.CTk):
         elif show_mode == "Thermal effects":
             self.draw_circles(coords, thermal_list, App.COLORS_THERMAL)
 
-    def draw_circles(self, coords, radii, colors):
+    def draw_circles(
+        self,
+        coords: tuple[float, float],
+        radii: list[float],
+        colors: list[str],
+    ) -> None:
+        """Draw concentric circles around an impact point.
+
+        Args:
+        -----
+            coords: tuple[float, float]
+                (latitude, longitude) of the centre.
+            radii: list[float]
+                Circle radii in m.
+            colors: list[str]
+                Fill and outline colour of each circle.
+        """
         for radius, color in zip(radii, colors):
             if radius > 0:
                 self.add_circle(coords, radius, color, color)
 
-    def add_circle(self, coords, radius, fill_color, outline_color):
-        """radius in meters"""
+    def add_circle(
+        self,
+        coords: tuple[float, float],
+        radius: float,
+        fill_color: str,
+        outline_color: str,
+    ) -> None:
+        """Add a circle of a given ground radius to the map as a polygon.
+
+        Args:
+        -----
+            coords: tuple[float, float]
+                (latitude, longitude) of the centre.
+            radius: float
+                Radius in m.
+            fill_color: str
+                Fill colour of the polygon.
+            outline_color: str
+                Outline colour of the polygon.
+        """
         lat, lon = coords
 
         aeqd_proj = CRS.from_proj4(
@@ -412,12 +573,30 @@ class App(customtkinter.CTk):
         )
 
     def calc_impact_velocity(
-        self, 
-        projectile_diameter, 
-        projectile_density, 
-        velocity, 
-        impact_angle,
-    ):
+        self,
+        projectile_diameter: float,
+        projectile_density: float,
+        velocity: float,
+        impact_angle: float,
+    ) -> tuple[float, float | None]:
+        """Model the passage of the impactor through the atmosphere.
+
+        Args:
+        -----
+            projectile_diameter: float
+                Impactor diameter in m.
+            projectile_density: float
+                Impactor density in kg/m^3.
+            velocity: float
+                Velocity at the top of the atmosphere in km/s.
+            impact_angle: float
+                Angle to the horizontal in degrees (0 < angle <= 90).
+
+        Returns:
+        --------
+            impact_velocity, burst_altitude: tuple[float, float | None]
+                The velocity at the surface in m/s, and the airburst altitude in m or None if the object reaches the ground.
+        """
         L_0 = projectile_diameter
         rho_i = projectile_density
         v_0 = velocity * 1000
@@ -466,10 +645,26 @@ class App(customtkinter.CTk):
 
     def calc_thermal_radiation(
         self,
-        projectile_diameter,
-        projectile_density,
-        impact_velocity,
-    ):
+        projectile_diameter: float,
+        projectile_density: float,
+        impact_velocity: float,
+    ) -> list[float]:
+        """Find the radii of the thermal burn zones around the fireball.
+
+        Args:
+        -----
+            projectile_diameter: float
+                Impactor diameter in m.
+            projectile_density: float
+                Impactor density in kg/m^3.
+            impact_velocity: float
+                Velocity at the surface in m/s.
+
+        Returns:
+        --------
+            radii : list[float]
+                The radii in m of the 1st, 2nd and 3rd degree burn zones.
+        """
         r_list = []
         L_0 = projectile_diameter
         rho_i = projectile_density
@@ -499,7 +694,8 @@ class App(customtkinter.CTk):
 
         r_max = 2 * R_E * np.arcsin(np.sqrt(min(R_f / (2 * R_E), 1)))
 
-        def radius_for(threshold):
+        def radius_for(threshold: float) -> float:
+            """Return the distance in m at which the exposure equals the threshold."""
             low, high = 1.0, r_max
 
             if low >= high or f_times_phi(low) < threshold:
@@ -515,15 +711,35 @@ class App(customtkinter.CTk):
 
             return low
 
-        return [radius_for(t) for t in (first_dg_burn, second_dg_burn, third_dg_burn)]
+        radii = [radius_for(t) for t in (first_dg_burn, second_dg_burn, third_dg_burn)]
+
+        return radii
 
     def calc_crater_dimensions(
         self,
-        projectile_diameter,
-        projectile_density,
-        impact_velocity,
-        impact_angle,
-    ):
+        projectile_diameter: float,
+        projectile_density: float,
+        impact_velocity: float,
+        impact_angle: float,
+    ) -> tuple[list[float], list[int]]:
+        """Estimate the size of the final crater.
+
+        Args:
+        -----
+            projectile_diameter: float
+                Impactor diameter in m.
+            projectile_density: float
+                Impactor density in kg/m^3.
+            impact_velocity: float
+                Velocity at the surface in m/s.
+            impact_angle: float
+                Angle to the horizontal in degrees.
+
+        Returns:
+        --------
+            radii, depths: tuple[list[float], list[int]]
+                Radii holds the radii in m of three concentric circles. Depths holds the depths mesured at the rims.
+        """
         rho_t = App.TARGET_DENSITY
         g = App.EARTH_GRAVITY
         theta = np.radians(impact_angle)
@@ -560,12 +776,45 @@ class App(customtkinter.CTk):
 
         return crater_radius, crater_depths
 
-    def mark_entry(self, entry, valid):
+    def mark_entry(self, entry: customtkinter.CTkEntry, valid: bool) -> None:
+        """Colour the border of an input field to show whether it is valid.
+
+        Args:
+        -----
+            entry: customtkinter.CTkEntry
+                The input field.
+            valid: bool
+                True for the default border, False for the error colour.
+        """
         entry.configure(
             border_color=self.default_border_color if valid else App.ERROR_COLOR
         )
 
-    def read_value(self, key, entry, store, required=False):
+    def read_value(
+        self,
+        key: str,
+        entry: customtkinter.CTkEntry,
+        store: list[float],
+        required: bool = False,
+    ) -> str | None:
+        """Validate one input field against App.INPUT_RULES.
+
+        Args:
+        -----
+            key: str
+                Key of the rule in App.INPUT_RULES.
+            entry: customtkinter.CTkEntry
+                The input field to read.
+            store: list[float]
+                List that will hold the validated value.
+            required: bool = False
+                Whether an empty field counts as an error.
+
+        Returns:
+        --------
+            An error message, or None if the field is valid 
+            (or empty and not required).
+        """
         label, unit, low, high, low_inclusive = App.INPUT_RULES[key]
         text = entry.get().strip()
         store.clear()
@@ -593,7 +842,14 @@ class App(customtkinter.CTk):
         self.mark_entry(entry, True)
         return None
 
-    def validate_inputs(self):
+    def validate_inputs(self) -> list[str]:
+        """Validate all four input fields as required.
+
+        Returns:
+        --------
+            Error messages for every empty or invalid field; 
+            an empty list if all inputs are valid.
+        """
         checks = (
             self.diameter_event,
             self.density_event,
@@ -603,22 +859,80 @@ class App(customtkinter.CTk):
         results = [check(required=True) for check in checks]
         return [error for error in results if error]
 
-    def diameter_event(self, event=None, required=False):
+    def diameter_event(
+        self, event: Event | None = None, required: bool = False
+    ) -> str | None:
+        """Validate the impactor diameter field (bound to key release).
+
+        Args:
+        -----
+            event: Event | None = None
+                Tk event, unused.
+            required: bool = False
+                Whether an empty field counts as an error.
+
+        Returns:
+        --------
+            An error message, or None if the field is valid.
+        """
         return self.read_value(
             "diameter", self.entry_diameter, self.projectile_diameter, required
         )
 
-    def density_event(self, event=None, required=False):
+    def density_event(
+        self, event: Event | None = None, required: bool = False
+    ) -> str | None:
+        """Validate the impactor density field (bound to key release).
+
+        Args:
+        -----
+            event: Event | None = None
+                Tk event, unused.
+            required: bool = False
+                Whether an empty field counts as an error.
+
+        Returns:
+        --------
+            An error message, or None if the field is valid.
+        """
         return self.read_value(
             "density", self.entry_density, self.projectile_density, required
         )
 
-    def velocity_event(self, event=None, required=False):
+    def velocity_event(
+        self, event: Event | None = None, required: bool = False
+    ) -> str | None:
+        """Validate the entry velocity field (bound to key release).
+
+        Args:
+        -----
+            event: Event | None = None
+                Tk event, unused.
+            required: bool = False
+                Whether an empty field counts as an error.
+
+        Returns:
+        --------
+            An error message, or None if the field is valid.
+        """
         return self.read_value(
             "velocity", self.entry_velocity, self.velocity, required
         )
 
-    def angle_event(self, event=None, required=False):
+    def angle_event(
+        self, event: Event | None = None, required: bool = False
+    ) -> str | None:
+        """Validate the impact angle field (bound to key release).
+
+        Args:
+            event: Event | None = None
+                Tk event, unused.
+            required: bool = False
+                Whether an empty field counts as an error.
+
+        Returns:
+            An error message, or None if the field is valid.
+        """
         return self.read_value("angle", self.entry_angle, self.impact_angle, required)
 
 
