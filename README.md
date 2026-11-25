@@ -1,4 +1,4 @@
-# Meteor – asteroid impact effects on a map
+# Meteorite – asteroid impact effects on a map
 
 A desktop app that shows the estimated effects of an asteroid impact on an interactive map: crater size and depth, the zones of thermal burns around the fireball, and whether the object explodes in the air instead of making a crater.
 
@@ -8,7 +8,7 @@ The physics is a Python implementation of the *Earth Impact Effects Program*:
 
 ## Features
 
-- Pick any place on the map (right click → **Drop meteor**) and see the effects drawn as circles with true ground distances.
+- Pick any place on the map (right click → **Drop meteorite**) and see the effects drawn as circles with true ground distances.
 - Two display modes: **crater size** (with a depth legend) and **thermal effects** (1st, 2nd and 3rd degree burn zones).
 - Detects **airbursts**: objects that break up in the atmosphere form no crater, and the legend shows the burst altitude instead.
 - Several impacts can be placed on one map; switching the mode redraws all of them.
@@ -35,7 +35,7 @@ pip install -r requirements.txt
 ## Running
 
 ```bash
-python meteor.py
+python main.py
 ```
 
 ## Usage
@@ -50,7 +50,7 @@ python meteor.py
    | Impact angle     | degrees | above 0, up to 90         | measured from horizontal, 90 = vertical              |
 
    Fields are validated as you type: an invalid value turns the border red. A comma is accepted as a decimal separator.
-2. Right-click on the map and choose **Drop meteor**. If a field is empty or invalid, an "Invalid input" message lists the problems and nothing is dropped.
+2. Right-click on the map and choose **Drop meteorite**. If a field is empty or invalid, an "Invalid input" message lists the problems and nothing is dropped.
 3. Choose what to show in **Show**:
    - **Crater size** – three concentric circles at 100 %, 66 % and 33 % of the crater radius. The legend (**Depth**) gives the depth range of each zone, measured from the rim and assuming a parabolic bowl.
    - **Thermal effects** – burn zones (**Burns** in the legend): yellow = 1st degree, orange = 2nd, red = 3rd.

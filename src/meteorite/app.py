@@ -1,4 +1,4 @@
-"""Meteor - a map-based simulator of asteroid impact effects."""
+"""Meteorite - a map-based simulator of asteroid impact effects."""
 
 from typing import Any
 
@@ -11,12 +11,14 @@ from pyproj import CRS, Transformer
 from shapely.geometry import Point
 from shapely.ops import transform
 
+from .impact_model import ImpactModel
+
 
 customtkinter.set_default_color_theme("blue")
 
 
 class App(customtkinter.CTk):
-    """Main window of the Meteor impact simulator.
+    """Main window of the Meteorite impact simulator.
 
     The left panel holds the impactor parameters, the display-mode, map-style
     and appearance controls and the legend. The right panel holds the address
@@ -35,10 +37,6 @@ class App(customtkinter.CTk):
             Colours of the 1st, 2nd and 3rd degree burn zones.
         COLORS_CRATER: list[str]
             Colours of the crater circles.
-        TARGET_DENSITY: int
-            Density of the target rock in kg/m^3.
-        EARTH_GRAVITY: float
-            Surface gravity in m/s^2.
         ERROR_COLOR: str
             Border colour of an invalid input field.
         INPUT_RULES: dict[str, tuple[str, str, float, float, bool]]
@@ -72,16 +70,15 @@ class App(customtkinter.CTk):
             Per impact, the airburst altitude in m, or None if the
             object reached the ground.
     """
-    APP_NAME = "Meteor"
+
+    APP_NAME = "Meteorite"
     WIDTH = 800
     HEIGHT = 500
+
     COLORS_THERMAL = ["yellow", "orange", "red"]
     COLORS_CRATER = ["#FFC26F", "#C38154", "#884A39"]
 
-    TARGET_DENSITY = 2500
-    EARTH_GRAVITY = 9.81
     ERROR_COLOR = "#D32F2F"
-
     INPUT_RULES = {
         "diameter": ("Object diameter", "m", 0, 1e6, False),
         "density": ("Object density", "kg/m^3", 100, 2e4, True),
@@ -145,7 +142,9 @@ class App(customtkinter.CTk):
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Object diameter:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=0, column=0, sticky="w", padx=(20, 5), pady=(62, 5))
+        self.appearance_mode_label.grid(
+            row=0, column=0, sticky="w", padx=(20, 5), pady=(62, 5)
+        )
         self.entry_diameter = customtkinter.CTkEntry(
             master=self.frame_left, placeholder_text="m"
         )
@@ -157,7 +156,9 @@ class App(customtkinter.CTk):
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Object density:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=1, column=0, sticky="w", padx=(20, 5), pady=5)
+        self.appearance_mode_label.grid(
+            row=1, column=0, sticky="w", padx=(20, 5), pady=5
+        )
         self.entry_density = customtkinter.CTkEntry(
             master=self.frame_left, placeholder_text="kg/m^3"
         )
@@ -167,7 +168,9 @@ class App(customtkinter.CTk):
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Entry velocity:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=2, column=0, sticky="w", padx=(20, 5), pady=5)
+        self.appearance_mode_label.grid(
+            row=2, column=0, sticky="w", padx=(20, 5), pady=5
+        )
         self.entry_velocity = customtkinter.CTkEntry(
             master=self.frame_left, placeholder_text="km/s (11-72)"
         )
@@ -177,7 +180,9 @@ class App(customtkinter.CTk):
         self.appearance_mode_label = customtkinter.CTkLabel(
             self.frame_left, text="Impact angle:", anchor="w"
         )
-        self.appearance_mode_label.grid(row=3, column=0, sticky="w", padx=(20, 5), pady=5)
+        self.appearance_mode_label.grid(
+            row=3, column=0, sticky="w", padx=(20, 5), pady=5
+        )
         self.entry_angle = customtkinter.CTkEntry(
             master=self.frame_left, placeholder_text="(in degrees)"
         )
@@ -262,7 +267,7 @@ class App(customtkinter.CTk):
         self.frame_right.grid_rowconfigure(0, weight=0)
 
         self.map_widget = TkinterMapView(self.frame_right, corner_radius=0)
-        self.map_widget.set_user_agent("meteor/1.0")
+        self.map_widget.set_user_agent("meteorite/1.0")
         self.map_widget.grid(
             row=1,
             rowspan=1,
@@ -273,7 +278,7 @@ class App(customtkinter.CTk):
             pady=(0, 0),
         )
         self.map_widget.add_right_click_menu_command(
-            label="Drop meteor", command=self.drop_meteor, pass_coords=True
+            label="Drop meteorite", command=self.drop_meteorite, pass_coords=True
         )
 
         self.entry_search = customtkinter.CTkEntry(
@@ -401,16 +406,26 @@ class App(customtkinter.CTk):
             self.legend_color1.configure(text_color=App.COLORS_CRATER[2])
             self.legend_color2.configure(text_color=App.COLORS_CRATER[1])
             self.legend_color3.configure(text_color=App.COLORS_CRATER[0])
-            
+
             if self.crater_depth:
                 if self.burst_altitude[-1] is not None:
-                    self.legend_value1.configure(text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
-                    self.legend_value2.configure(text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
-                    self.legend_value3.configure(text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
+                    self.legend_value1.configure(
+                        text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)"
+                    )
+                    self.legend_value2.configure(
+                        text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)"
+                    )
+                    self.legend_value3.configure(
+                        text=f"none\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)"
+                    )
                 else:
                     max_depth, depth_inner, depth_middle = self.crater_depth[-1]
-                    self.legend_value1.configure(text=f"from {max_depth} m to {depth_inner} m")
-                    self.legend_value2.configure(text=f"from {depth_inner} m to {depth_middle} m")
+                    self.legend_value1.configure(
+                        text=f"from {max_depth} m to {depth_inner} m"
+                    )
+                    self.legend_value2.configure(
+                        text=f"from {depth_inner} m to {depth_middle} m"
+                    )
                     self.legend_value3.configure(text=f"from {depth_middle} m to 0 m")
 
         elif new_show_mode == "Thermal effects":
@@ -422,18 +437,30 @@ class App(customtkinter.CTk):
 
             if self.thermal_radius:
                 if self.burst_altitude[-1] is not None:
-                    self.legend_value1.configure(text=f"3rd degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
-                    self.legend_value2.configure(text=f"2nd degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
-                    self.legend_value3.configure(text=f"1st degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)")
+                    self.legend_value1.configure(
+                        text=f"3rd degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)"
+                    )
+                    self.legend_value2.configure(
+                        text=f"2nd degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)"
+                    )
+                    self.legend_value3.configure(
+                        text=f"1st degree: not calculated\n(airburst at {self.burst_altitude[-1] / 1000:.1f} km altitude)"
+                    )
                 elif self.thermal_radius[-1]:
                     r1, r2, r3 = self.thermal_radius[-1]
                     first_dg_radius = round(r1 / 1000, 2)
                     second_dg_radius = round(r2 / 1000, 2)
                     third_dg_radius = round(r3 / 1000, 2)
 
-                    self.legend_value1.configure(text=f"3rd degree: {third_dg_radius} km")
-                    self.legend_value2.configure(text=f"2nd degree: {second_dg_radius} km")
-                    self.legend_value3.configure(text=f"1st degree: {first_dg_radius} km")
+                    self.legend_value1.configure(
+                        text=f"3rd degree: {third_dg_radius} km"
+                    )
+                    self.legend_value2.configure(
+                        text=f"2nd degree: {second_dg_radius} km"
+                    )
+                    self.legend_value3.configure(
+                        text=f"1st degree: {first_dg_radius} km"
+                    )
                 else:
                     self.legend_value1.configure(text="3rd degree: none (v < 15 km/s)")
                     self.legend_value2.configure(text="2nd degree: none (v < 15 km/s)")
@@ -460,7 +487,7 @@ class App(customtkinter.CTk):
         """Run the Tk main loop until the window is closed."""
         self.mainloop()
 
-    def drop_meteor(self, coords: tuple[float, float]) -> None:
+    def drop_meteorite(self, coords: tuple[float, float]) -> None:
         """Simulate an impact at a map position and draw its effects.
 
         Args:
@@ -473,26 +500,24 @@ class App(customtkinter.CTk):
             messagebox.showwarning("Invalid input", "\n".join(errors))
             return
 
-        show_mode = self.show_mode_optionemenu.get()
-
         projectile_diameter = self.projectile_diameter[0]
         projectile_density = self.projectile_density[0]
         velocity = self.velocity[0]
         impact_angle = self.impact_angle[0]
 
+        model = ImpactModel(
+            projectile_diameter, projectile_density, velocity, impact_angle
+        )
+
         with np.errstate(all="ignore"):
-            impact_velocity, burst_altitude = self.calc_impact_velocity(
-                projectile_diameter, projectile_density, velocity, impact_angle
-            )
+            impact_velocity, burst_altitude = model.calc_impact_velocity()
 
             if burst_altitude is None:
-                crater_list, crater_depths = self.calc_crater_dimensions(
-                    projectile_diameter, projectile_density, impact_velocity, impact_angle
+                crater_list, crater_depths = model.calc_crater_dimensions(
+                    impact_velocity
                 )
 
-                thermal_list = self.calc_thermal_radiation(
-                    projectile_diameter, projectile_density, impact_velocity
-                )
+                thermal_list = model.calc_thermal_radiation(impact_velocity)
             else:
                 crater_list, crater_depths, thermal_list = [], [], []
 
@@ -510,6 +535,7 @@ class App(customtkinter.CTk):
         self.thermal_radius.append(thermal_list)
         self.burst_altitude.append(burst_altitude)
 
+        show_mode = self.show_mode_optionemenu.get()
         self.change_legend(show_mode)
 
         if show_mode == "Crater size":
@@ -572,210 +598,6 @@ class App(customtkinter.CTk):
             circle, fill_color=fill_color, outline_color=outline_color
         )
 
-    def calc_impact_velocity(
-        self,
-        projectile_diameter: float,
-        projectile_density: float,
-        velocity: float,
-        impact_angle: float,
-    ) -> tuple[float, float | None]:
-        """Model the passage of the impactor through the atmosphere.
-
-        Args:
-        -----
-            projectile_diameter: float
-                Impactor diameter in m.
-            projectile_density: float
-                Impactor density in kg/m^3.
-            velocity: float
-                Velocity at the top of the atmosphere in km/s.
-            impact_angle: float
-                Angle to the horizontal in degrees (0 < angle <= 90).
-
-        Returns:
-        --------
-            impact_velocity, burst_altitude: tuple[float, float | None]
-                The velocity at the surface in m/s, and the airburst altitude in m or None if the object reaches the ground.
-        """
-        L_0 = projectile_diameter
-        rho_i = projectile_density
-        v_0 = velocity * 1000
-        theta = impact_angle * (np.pi / 180)
-
-        H = 8000
-        C_D = 2
-        g = App.EARTH_GRAVITY
-
-        rho_0 = 1
-        rho = lambda z: rho_0 * np.exp(-z / H)
-
-        v = lambda z: v_0 * np.exp(-(3 * rho(z) * C_D * H) / (4 * rho_i * L_0 * float(np.sin(theta))))
-        v_terminal = lambda L: np.sqrt(4 * rho_i * L * g / (3 * C_D * rho_0))
-
-        v_surface = v(0)
-        v_i = max(v_surface, v_terminal(L_0))
-        burst_altitude = None
-
-        Y = 10 ** (2.107 + 0.0624 * np.sqrt(rho_i))
-        I_f = 4.07 * (C_D * H * Y) / (rho_i * L_0 * v_surface**2 * float(np.sin(theta)))
-
-        if I_f < 1:
-            z_star = -H * (np.log(Y / (rho_0 * v_surface**2)) + 1.308 - 0.314 * I_f - 1.303 * np.sqrt(1 - I_f))
-
-            if z_star > 0:
-                l = L_0 * float(np.sin(theta)) * np.sqrt(rho_i / (C_D * rho(z_star)))
-                f_p = 7
-
-                z_burst = z_star - 2 * H * np.log(1 + (l / (2 * H)) * np.sqrt(f_p**2 - 1))
-
-                u = (z_star - max(z_burst, 0)) / H
-                k = (2 * H / l) ** 2
-                integral = H * L_0**2 * ((1 + k) * (np.exp(u) - 1) + k / 2 * (np.exp(2 * u) - 1) - 4 * k / 3 * (np.exp(1.5 * u) - 1))
-
-                v_z_star = v(z_star)
-                v_end = v_z_star * np.exp(-3 / 4 * (C_D * rho(z_star)) / (rho_i * L_0**3 * float(np.sin(theta))) * integral)
-
-                if z_burst > 0:
-                    burst_altitude = z_burst
-                    v_i = max(v_end, v_terminal(L_0 / 2))
-                else:
-                    v_i = max(v_end, v_terminal(L_0))
-
-        return v_i, burst_altitude
-
-    def calc_thermal_radiation(
-        self,
-        projectile_diameter: float,
-        projectile_density: float,
-        impact_velocity: float,
-    ) -> list[float]:
-        """Find the radii of the thermal burn zones around the fireball.
-
-        Args:
-        -----
-            projectile_diameter: float
-                Impactor diameter in m.
-            projectile_density: float
-                Impactor density in kg/m^3.
-            impact_velocity: float
-                Velocity at the surface in m/s.
-
-        Returns:
-        --------
-            radii : list[float]
-                The radii in m of the 1st, 2nd and 3rd degree burn zones.
-        """
-        r_list = []
-        L_0 = projectile_diameter
-        rho_i = projectile_density
-
-        if impact_velocity < 15000:
-            return r_list
-
-        eta = 3 * 10 ** (-3)
-        E = np.pi / 12 * rho_i * L_0**3 * impact_velocity**2
-        E_in_Mt = E * 2.39005736137667e-16
-
-        R_f = 0.002 * E ** (1 / 3)
-        R_E = 6378 * 10**3
-
-        h = lambda r: (1 - np.cos(r / R_E)) * R_E
-        delta = lambda r: np.arccos(h(r) / R_f)
-
-        f = lambda r: (2 / np.pi) * (
-            delta(r) - ((h(r) / R_f) * float(np.sin(delta(r))))
-        )
-        phi = lambda r: (eta * E) / (2 * np.pi * r**2)
-        f_times_phi = lambda r: f(r) * phi(r)
-
-        first_dg_burn = 0.13 * 10**6 * (E_in_Mt ** (1 / 6))
-        second_dg_burn = 0.25 * 10**6 * (E_in_Mt ** (1 / 6))
-        third_dg_burn = 0.42 * 10**6 * (E_in_Mt ** (1 / 6))
-
-        r_max = 2 * R_E * np.arcsin(np.sqrt(min(R_f / (2 * R_E), 1)))
-
-        def radius_for(threshold: float) -> float:
-            """Return the distance in m at which the exposure equals the threshold."""
-            low, high = 1.0, r_max
-
-            if low >= high or f_times_phi(low) < threshold:
-                return 0.0
-
-            for _ in range(100):
-                mid = (low + high) / 2
-
-                if f_times_phi(mid) >= threshold:
-                    low = mid
-                else:
-                    high = mid
-
-            return low
-
-        radii = [radius_for(t) for t in (first_dg_burn, second_dg_burn, third_dg_burn)]
-
-        return radii
-
-    def calc_crater_dimensions(
-        self,
-        projectile_diameter: float,
-        projectile_density: float,
-        impact_velocity: float,
-        impact_angle: float,
-    ) -> tuple[list[float], list[int]]:
-        """Estimate the size of the final crater.
-
-        Args:
-        -----
-            projectile_diameter: float
-                Impactor diameter in m.
-            projectile_density: float
-                Impactor density in kg/m^3.
-            impact_velocity: float
-                Velocity at the surface in m/s.
-            impact_angle: float
-                Angle to the horizontal in degrees.
-
-        Returns:
-        --------
-            radii, depths: tuple[list[float], list[int]]
-                Radii holds the radii in m of three concentric circles. Depths holds the depths mesured at the rims.
-        """
-        rho_t = App.TARGET_DENSITY
-        g = App.EARTH_GRAVITY
-        theta = np.radians(impact_angle)
-        D_c = 3200
-
-        D_tc = (
-            1.161
-            * (projectile_density / rho_t) ** (1 / 3)
-            * projectile_diameter**0.78
-            * impact_velocity**0.44
-            * g**-0.22
-            * np.sin(theta) ** (1 / 3)
-        )
-
-        if D_tc < 2560:
-            D_fr = 1.25 * D_tc
-            d_tc = D_tc / (2 * np.sqrt(2))
-            h_fr = 0.07 * D_tc**4 / D_fr**3
-            V_br = 0.032 * D_fr**3
-            t_br = 2.8 * V_br * (d_tc + h_fr) / (d_tc * D_fr**2)
-            max_depth = d_tc + h_fr - t_br
-        else:
-            D_fr = 1.17 * D_tc**1.13 / D_c**0.13
-            max_depth = 1000 * 0.294 * (D_fr / 1000) ** 0.301
-
-        radius = D_fr / 2
-        crater_radius = [radius, radius * 0.66, radius * 0.33]
-
-        crater_depths = [
-            int(max_depth),
-            int(max_depth * (1 - 0.33**2)),
-            int(max_depth * (1 - 0.66**2)),
-        ]
-
-        return crater_radius, crater_depths
-
     def mark_entry(self, entry: customtkinter.CTkEntry, valid: bool) -> None:
         """Colour the border of an input field to show whether it is valid.
 
@@ -812,7 +634,7 @@ class App(customtkinter.CTk):
 
         Returns:
         --------
-            An error message, or None if the field is valid 
+            An error message, or None if the field is valid
             (or empty and not required).
         """
         label, unit, low, high, low_inclusive = App.INPUT_RULES[key]
@@ -827,7 +649,7 @@ class App(customtkinter.CTk):
             value = float(text.replace(",", "."))
         except ValueError:
             self.mark_entry(entry, False)
-            return f"{label}: \"{text}\" is not a number."
+            return f'{label}: "{text}" is not a number.'
 
         too_low = value <= low if not low_inclusive else value < low
         if not np.isfinite(value) or too_low or value > high:
@@ -840,6 +662,7 @@ class App(customtkinter.CTk):
 
         store.append(value)
         self.mark_entry(entry, True)
+
         return None
 
     def validate_inputs(self) -> list[str]:
@@ -847,7 +670,7 @@ class App(customtkinter.CTk):
 
         Returns:
         --------
-            Error messages for every empty or invalid field; 
+            Error messages for every empty or invalid field;
             an empty list if all inputs are valid.
         """
         checks = (
@@ -857,6 +680,7 @@ class App(customtkinter.CTk):
             self.angle_event,
         )
         results = [check(required=True) for check in checks]
+
         return [error for error in results if error]
 
     def diameter_event(
@@ -915,9 +739,7 @@ class App(customtkinter.CTk):
         --------
             An error message, or None if the field is valid.
         """
-        return self.read_value(
-            "velocity", self.entry_velocity, self.velocity, required
-        )
+        return self.read_value("velocity", self.entry_velocity, self.velocity, required)
 
     def angle_event(
         self, event: Event | None = None, required: bool = False
@@ -934,8 +756,3 @@ class App(customtkinter.CTk):
             An error message, or None if the field is valid.
         """
         return self.read_value("angle", self.entry_angle, self.impact_angle, required)
-
-
-if __name__ == "__main__":
-    app = App()
-    app.start()
