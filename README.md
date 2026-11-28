@@ -56,15 +56,41 @@ python main.py
 
     Fields are validated as you type: an invalid value turns the border red. A comma is accepted as a decimal separator.
 
+    <p align="center">
+        <img src="docs/gifs/validation.gif" width="640" alt="Input validation: invalid values get a red border and an error message">
+        <br><em>Invalid values turn the border red; dropping a meteor lists what needs fixing.</em>
+    </p>
+
 2. Right-click on the map and choose **Drop meteorite**. If a field is empty or invalid, an "Invalid input" message lists the problems and nothing is dropped.
 3. Choose what to show in **Show**:
     - **Crater size** – three concentric circles at 100 %, 66 % and 33 % of the crater radius. The legend (**Depth**) gives the depth range of each zone, measured from the rim and assuming a parabolic bowl.
+
+    <p align="center">
+        <img src="docs/gifs/crater-mode.gif" width="640" alt="Crater size mode with three concentric circles and a depth legend">
+        <br><em>Crater size mode: three circles and the depth legend.</em>
+    </p>
+
     - **Thermal effects** – burn zones (**Burns** in the legend): yellow = 1st degree, orange = 2nd, red = 3rd.
+
+    <p align="center">
+        <img src="docs/gifs/thermal-mode.gif" width="640" alt="Thermal effects mode showing yellow, orange and red burn zones">
+        <br><em>Thermal effects mode: 1st, 2nd and 3rd degree burn zones.</em>
+    </p>
 
 4. **Clear map** removes all impacts. The legend always describes the last impact.
 5. Use the search box and **Search** to jump to an address, **Map style** to switch between OpenStreetMap, Google map and Google satellite, and **Appearance** to choose Light, Dark or System.
 
+    <p align="center">
+        <img src="docs/gifs/search-and-maps.gif" width="640" alt="Searching for an address, changing the map style and the appearance mode">
+        <br><em>Address search, map styles and appearance modes.</em>
+   </p>
+
 For an airburst the legend reads "none (airburst at X km altitude)" (crater mode) or "not calculated (airburst at X km altitude)" (thermal mode). For impacts slower than 15 km/s at the ground the thermal legend reads "none (v < 15 km/s)".
+
+<p align="center">
+    <img src="docs/gifs/airburst.gif" width="640" alt="Airburst: no crater is drawn and the legend shows the burst altitude">
+    <br><em>An airburst (75 m, 2000 kg/m³, 17 km/s): no crater, the legend shows the burst altitude.</em>
+</p>
 
 ### Example inputs
 
