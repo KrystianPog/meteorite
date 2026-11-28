@@ -2,6 +2,11 @@
 
 A desktop app that shows the estimated effects of an asteroid impact on an interactive map: crater size and depth, the zones of thermal burns around the fireball, and whether the object explodes in the air instead of making a crater.
 
+<p align="center">
+    <img src="docs/gifs/demo.gif" width="720" alt="Meteor demo: dropping an impactor on the map and switching between crater and thermal views">
+    <br><em>Dropping an impactor on the map and switching between the crater and thermal views.</em>
+</p>
+
 The physics is a Python implementation of the *Earth Impact Effects Program*:
 
 > Collins G. S., Melosh H. J., Marcus R. A. (2005), *Earth Impact Effects Program: A Web-based computer program for calculating the regional environmental consequences of a meteoroid impact on Earth*, Meteoritics & Planetary Science 40(6), 817–840 (with the 2013 errata and improvements).
@@ -42,18 +47,20 @@ python main.py
 
 1. Fill in the four fields on the left:
 
-   | Field            | Unit    | Allowed range             | Notes                                                |
-   |------------------|---------|---------------------------|------------------------------------------------------|
-   | Object diameter  | m       | above 0, up to 1,000,000  | impactor diameter                                    |
-   | Object density   | kg/m³   | 100 – 20,000              | stone 2000–3000, iron $\approx$ 8000, comet 500–1500 |
-   | Entry velocity   | km/s    | 11 – 72                   | speed at the top of the atmosphere                   |
-   | Impact angle     | degrees | above 0, up to 90         | measured from horizontal, 90 = vertical              |
+    | Field            | Unit    | Allowed range             | Notes                                                |
+    |------------------|---------|---------------------------|------------------------------------------------------|
+    | Object diameter  | m       | above 0, up to 1,000,000  | impactor diameter                                    |
+    | Object density   | kg/m³   | 100 – 20,000              | stone 2000–3000, iron $\approx$ 8000, comet 500–1500 |
+    | Entry velocity   | km/s    | 11 – 72                   | speed at the top of the atmosphere                   |
+    | Impact angle     | degrees | above 0, up to 90         | measured from horizontal, 90 = vertical              |
 
-   Fields are validated as you type: an invalid value turns the border red. A comma is accepted as a decimal separator.
+    Fields are validated as you type: an invalid value turns the border red. A comma is accepted as a decimal separator.
+
 2. Right-click on the map and choose **Drop meteorite**. If a field is empty or invalid, an "Invalid input" message lists the problems and nothing is dropped.
 3. Choose what to show in **Show**:
-   - **Crater size** – three concentric circles at 100 %, 66 % and 33 % of the crater radius. The legend (**Depth**) gives the depth range of each zone, measured from the rim and assuming a parabolic bowl.
-   - **Thermal effects** – burn zones (**Burns** in the legend): yellow = 1st degree, orange = 2nd, red = 3rd.
+    - **Crater size** – three concentric circles at 100 %, 66 % and 33 % of the crater radius. The legend (**Depth**) gives the depth range of each zone, measured from the rim and assuming a parabolic bowl.
+    - **Thermal effects** – burn zones (**Burns** in the legend): yellow = 1st degree, orange = 2nd, red = 3rd.
+
 4. **Clear map** removes all impacts. The legend always describes the last impact.
 5. Use the search box and **Search** to jump to an address, **Map style** to switch between OpenStreetMap, Google map and Google satellite, and **Appearance** to choose Light, Dark or System.
 
